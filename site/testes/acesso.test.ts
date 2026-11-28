@@ -1,5 +1,5 @@
-// Os acessos ao painel: login com senha e app autenticador, sessão em cookie, permissões por rota, convites e as
-// regras do dono. O Supabase Auth é o provedor em memória de testes/apoio.ts (o código certo do app é 123456).
+// Os acessos ao painel: login com e-mail e senha, sessão em cookie, permissões por rota, acessos novos (com senha ou
+// por link) e as regras do dono. O Supabase Auth é o provedor em memória de testes/apoio.ts.
 import type { APIContext } from "astro";
 import { beforeEach, describe, expect, it } from "vitest";
 import { alterar, entrar, esquecerAcessoDoAmbiente, sessao } from "../src/servidor/acesso";
@@ -12,8 +12,7 @@ import { POST as rotaLink } from "../src/pages/api/vendedor/link";
 import { GET as rotaListar, POST as rotaConvidar } from "../src/pages/api/vendedor/acessos/index";
 import { DELETE as rotaRemover, PATCH as rotaAlterar } from "../src/pages/api/vendedor/acessos/[email]/index";
 import { POST as rotaNovoLink } from "../src/pages/api/vendedor/acessos/[email]/link";
-import { DELETE as rotaZerarApp } from "../src/pages/api/vendedor/acessos/[email]/app";
-import { CODIGO_DO_APP, SENHA_DE_TESTE, bancoNovo, chamar, entrarComo, identidadeDeTeste } from "./apoio";
+import { SENHA_DE_TESTE, bancoNovo, chamar, entrarComo, identidadeDeTeste } from "./apoio";
 import type { PGlite } from "@electric-sql/pglite";
 
 const DONO = "dono@exemplo.com";
@@ -35,22 +34,17 @@ describe("acessos ao painel", () => {
     db = await bancoNovo();
   });
 
-  it("o primeiro dono vem das variáveis: cadastra o app e entra; a sessão vai num cookie HttpOnly", async () => {
+  it("o primeiro dono vem das variáveis e entra só com e-mail e senha; a sessão vai num cookie HttpOnly", async () => {
     expect((await chamar(rotaEntrar, { corpo: { email: DONO, senha: SENHA_DE_TESTE } })).status).toBe(403); // ainda não há acesso
 
     process.env.LOJA_ADMIN_EMAIL = DONO;
     process.env.LOJA_ADMIN_SENHA = SENHA_DE_TESTE;
     esquecerAcessoDoAmbiente();
-    const passo1 = await chamar(rotaEntrar, { corpo: { email: DONO, senha: SENHA_DE_TESTE } });
-    expect(passo1.dados).toMatchObject({ etapa: "cadastrar_app", segredo: expect.any(String), qr: expect.stringContaining("data:") });
-    expect(passo1.cabecalhos.get("set-cookie")).toBeNull();
-
-    const errado = await chamar(rotaEntrar, { corpo: { email: DONO, senha: SENHA_DE_TESTE, codigo: "000000", fator_id: passo1.dados.fator_id } });
+    const errado = await chamar(rotaEntrar, { corpo: { email: DONO, senha: "senha-errada-123" } });
     expect(errado.status).toBe(401);
+    expect(errado.cabecalhos.get("set-cookie")).toBeNull();
 
-    const pronto = await chamar(rotaEntrar, {
-      corpo: { email: DONO, senha: SENHA_DE_TESTE, codigo: CODIGO_DO_APP, fator_id: passo1.dados.fator_id },
-    });
+    const pronto = await chamar(rotaEntrar, { corpo: { email: DONO, senha: SENHA_DE_TESTE } });
     expect(pronto.dados).toMatchObject({ etapa: "pronto", acesso: { email: DONO, papel: "dono" } });
     expect(JSON.stringify(pronto.dados)).not.toContain("token");
     const cookie = pronto.cabecalhos.get("set-cookie")!;
@@ -65,8 +59,8 @@ describe("acessos ao painel", () => {
     expect(eu.dados.permissoes).toContain("acessos");
     expect(eu.dados).not.toHaveProperty("usuario_id");
 
-    // Da segunda vez, o app já está cadastrado: só pede o código.
-    expect((await entrar(DONO, SENHA_DE_TESTE)).etapa).toBe("codigo");
+    // Da segunda vez, também só com a senha.
+    expect((await entrar(DONO, SENHA_DE_TESTE)).token.length).toBeGreaterThan(40);
 
     const saida = await chamar(rotaSair, { corpo: {}, token });
     expect(saida.cabecalhos.get("set-cookie")).toMatch(/Max-Age=0/);
@@ -78,8 +72,7 @@ describe("acessos ao painel", () => {
     await entrarComo(DONO);
     await identidadeDeTeste.criarConta("de-fora@exemplo.com", SENHA_DE_TESTE); // tem conta no Supabase, não tem acesso
     await expect(entrar("de-fora@exemplo.com", SENHA_DE_TESTE)).rejects.toMatchObject({ status: 401, mensagem: "E-mail ou senha errados." });
-    for (let i = 0; i < 4; i++) await expect(entrar(DONO, "errada-errada")).rejects.toMatchObject({ status: 401 });
-    await expect(entrar(DONO, SENHA_DE_TESTE, "111111")).rejects.toMatchObject({ status: 401 }); // código errado conta também
+    for (let i = 0; i < 5; i++) await expect(entrar(DONO, "errada-errada")).rejects.toMatchObject({ status: 401 });
     await expect(entrar(DONO, SENHA_DE_TESTE)).rejects.toMatchObject({ status: 429 });
   });
 
@@ -107,7 +100,52 @@ describe("acessos ao painel", () => {
     expect((await naRota("/api/vendedor/estoque", dono, "POST", { Origin: "", "Sec-Fetch-Site": "cross-site" })).status).toBe(403);
   });
 
-  it("o dono convida pelo link; a pessoa cria a senha, cadastra o app e entra só nas áreas dela", async () => {
+  it("conta com o app autenticador de antes: entra só com a senha, o app sai e a senha volta a poder ser trocada", async () => {
+    await entrarComo(DONO);
+    identidadeDeTeste.cadastrarAppAntigo(DONO);
+    const token = (await entrar(DONO, SENHA_DE_TESTE)).token;
+    expect(identidadeDeTeste.contas.get(DONO)!.fatores).toEqual([]);
+    expect((await chamar(rotaSenha, { corpo: { atual: SENHA_DE_TESTE, nova: "outra-senha-longa" }, token })).status).toBe(200);
+
+    // Quem ainda não entrou depois da mudança troca a senha pelo link, mesmo com o app antigo.
+    await entrarComo(OPERACAO, "operacao", ["visao"]);
+    identidadeDeTeste.cadastrarAppAntigo(OPERACAO);
+    const dono = (await entrar(DONO, "outra-senha-longa")).token;
+    const link = await chamar(comEmail(rotaNovoLink, OPERACAO), { token: dono, caminho: "/api/vendedor/acessos/x/link", corpo: {} });
+    const criada = await chamar(rotaLink, { corpo: { token_hash: link.dados.link.token_hash, tipo: "senha", senha: "senha-nova-da-op-1" } });
+    expect(criada.status).toBe(200);
+    expect((await entrar(OPERACAO, "senha-nova-da-op-1")).token).toBeTruthy();
+
+    const auditoria = await db.query<{ detalhe: string }>("select detalhe from loja.auditoria where acao = 'acesso' order by id");
+    expect(auditoria.rows.filter((r) => r.detalhe.startsWith("App autenticador antigo tirado"))).toHaveLength(2);
+  });
+
+  it("o dono cria o acesso já com a senha: sem link, e a pessoa entra com ela", async () => {
+    const dono = await entrarComo(DONO);
+    const op = { caminho: "/api/vendedor/acessos", token: dono };
+    const corpo = { email: "Ciclano@Exemplo.com", nome: "Ciclano", papel: "operacao", senha: "senha-do-ciclano-1" };
+    expect((await chamar(rotaConvidar, { ...op, corpo: { ...corpo, senha: "curta" } })).status).toBe(422);
+
+    const criado = await chamar(rotaConvidar, { ...op, corpo });
+    expect(criado.status).toBe(200);
+    expect(criado.dados.link).toBeNull();
+    expect(criado.dados.acesso).toMatchObject({ email: "ciclano@exemplo.com", papel: "operacao", permissoes: ["visao", "pedidos", "estoque"] });
+    const token = (await entrar("ciclano@exemplo.com", "senha-do-ciclano-1")).token;
+    expect((await naRota("/api/vendedor/pedidos", token)).status).toBe(200);
+    expect((await naRota("/api/vendedor/configuracoes", token)).status).toBe(403);
+
+    // E-mail que já tem conta no login (e não tem acesso à loja): não troca a senha de ninguém; só pelo link.
+    await identidadeDeTeste.criarConta("de-fora@exemplo.com", SENHA_DE_TESTE);
+    const ja = await chamar(rotaConvidar, { ...op, corpo: { ...corpo, email: "de-fora@exemplo.com" } });
+    expect(ja.status).toBe(409);
+    expect(identidadeDeTeste.contas.get("de-fora@exemplo.com")!.senha).toBe(SENHA_DE_TESTE);
+    expect((await chamar(rotaListar, op)).dados.acessos.map((a: any) => a.email)).toEqual([DONO, "ciclano@exemplo.com"]);
+
+    const auditoria = await db.query<{ detalhe: string }>("select detalhe from loja.auditoria where acao = 'acesso' order by id");
+    expect(auditoria.rows.map((r) => r.detalhe)).toContain("Criou o acesso de ciclano@exemplo.com: Operação [visao, pedidos, estoque]");
+  });
+
+  it("o dono convida pelo link; a pessoa cria a senha e entra só nas áreas dela", async () => {
     const dono = await entrarComo(DONO);
     const op = { caminho: "/api/vendedor/acessos", token: dono };
     const convite = await chamar(rotaConvidar, {
@@ -126,11 +164,7 @@ describe("acessos ao painel", () => {
     expect(criada.dados).toEqual({ email: "fulana@exemplo.com" });
     expect((await chamar(rotaLink, { corpo: { ...link, senha: "senha-da-fulana-2" } })).status).toBe(410); // uma vez só
 
-    const passo = await entrar("fulana@exemplo.com", "senha-da-fulana-1");
-    expect(passo.etapa).toBe("cadastrar_app");
-    const pronto = await entrar("fulana@exemplo.com", "senha-da-fulana-1", CODIGO_DO_APP, passo.etapa === "cadastrar_app" ? passo.fator_id : "");
-    expect(pronto.etapa).toBe("pronto");
-    const token = pronto.etapa === "pronto" ? pronto.token : "";
+    const token = (await entrar("fulana@exemplo.com", "senha-da-fulana-1")).token;
     expect((await naRota("/api/vendedor/cupons", token)).status).toBe(200);
     expect((await naRota("/api/vendedor/pedidos", token)).status).toBe(403);
 
@@ -144,7 +178,7 @@ describe("acessos ao painel", () => {
     expect(auditoria.rows.map((r) => r.detalhe)).toContain("Convidou fulana@exemplo.com: Marketing [produtos, cupons]");
   });
 
-  it("bloquear, mudar permissões, trocar o celular e remover; ninguém mexe no próprio acesso", async () => {
+  it("bloquear, mudar permissões e remover; ninguém mexe no próprio acesso", async () => {
     const dono = await entrarComo(DONO);
     let op = await entrarComo(OPERACAO, "operacao", ["visao", "pedidos", "estoque"]);
     const base = { token: dono, caminho: "/api/vendedor/acessos/x" };
@@ -164,11 +198,7 @@ describe("acessos ao painel", () => {
     await expect(entrar(OPERACAO, SENHA_DE_TESTE)).rejects.toMatchObject({ status: 403 });
     await alterarOp({ ativo: true });
     op = await entrarComo(OPERACAO, "operacao", ["visao"]);
-
-    // Trocar o celular: tira o app, derruba a sessão; no próximo login, cadastra de novo.
-    expect((await chamar(comEmail(rotaZerarApp, OPERACAO), { ...base, metodo: "DELETE" })).status).toBe(200);
-    expect((await naRota("/api/vendedor/eu", op)).status).toBe(401);
-    expect((await entrar(OPERACAO, SENHA_DE_TESTE)).etapa).toBe("cadastrar_app");
+    expect((await naRota("/api/vendedor/eu", op)).status).toBe(200);
 
     // A loja sempre tem um dono ativo.
     await expect(alterar("outra@exemplo.com", DONO, { papel: "operacao" })).rejects.toMatchObject({ status: 409 });
@@ -189,6 +219,6 @@ describe("acessos ao painel", () => {
     expect((await chamar(rotaSenha, { corpo: { atual: SENHA_DE_TESTE, nova: "curta" }, token })).status).toBe(422);
     expect((await chamar(rotaSenha, { corpo: { atual: SENHA_DE_TESTE, nova: "outra-senha-longa" }, token })).status).toBe(200);
     expect(await sessao(token)).toBeNull();
-    expect((await entrar(DONO, "outra-senha-longa")).etapa).toBe("codigo");
+    expect((await entrar(DONO, "outra-senha-longa")).token).toBeTruthy();
   });
 });

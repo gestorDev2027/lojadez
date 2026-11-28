@@ -4,8 +4,8 @@ import { Cartao } from "./VendedorAjustes";
 import { TrocarSenha } from "./VendedorConfiguracoes";
 import type { Eu } from "./VendedorEntrar";
 
-// A aba Acessos (só o dono): quem entra no painel, com que papel e permissões; os convites por link (o dono manda pelo
-// WhatsApp; a pessoa cria a senha e, no primeiro acesso, cadastra o app autenticador). E a aba Minha conta, de todos.
+// A aba Acessos (só o dono): quem entra no painel, com que papel e permissões; os acessos novos, com a senha que o dono
+// define (e passa para a pessoa) ou por link (a pessoa cria a senha dela). E a aba Minha conta, de todos.
 
 interface AcessoTela {
   email: string;
@@ -88,9 +88,18 @@ function MostrarLink({ link, aoFechar }: { link: LinkGerado; aoFechar: () => voi
   );
 }
 
-function Convidar({ eu, aoConvidar }: { eu: Eu; aoConvidar: (link: LinkGerado) => void }) {
+function NovoAcesso({
+  eu,
+  aoCriar,
+}: {
+  eu: Eu;
+  aoCriar: (r: { link: LinkGerado } | { criado: string }) => void;
+}) {
   const [email, setEmail] = useState("");
   const [nome, setNome] = useState("");
+  const [modo, setModo] = useState<"senha" | "link">("senha");
+  const [senha, setSenha] = useState("");
+  const [verSenha, setVerSenha] = useState(false);
   const [papel, setPapel] = useState("operacao");
   const [permissoes, setPermissoes] = useState<string[]>(eu.papeis.operacao?.permissoes ?? []);
   const [erro, setErro] = useState("");
@@ -99,15 +108,18 @@ function Convidar({ eu, aoConvidar }: { eu: Eu; aoConvidar: (link: LinkGerado) =
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setErro("");
+    if (modo === "senha" && senha.length < 10) return setErro("A senha precisa ter pelo menos 10 caracteres.");
     if (papel === "dono" && !window.confirm(`${email} vai ser dono: pode tudo, inclusive mexer nos acessos. Continuar?`)) return;
     setEnviando(true);
     try {
-      const r = await chamar<{ link: { tipo: "convite" | "senha"; url: string } }>("/api/vendedor/acessos", {
-        corpo: { email, nome, papel, permissoes },
+      const r = await chamar<{ link: { tipo: "convite" | "senha"; url: string } | null }>("/api/vendedor/acessos", {
+        corpo: { email, nome, papel, permissoes, senha: modo === "senha" ? senha : "" },
       });
-      aoConvidar({ email: email.trim().toLowerCase(), ...r.link });
+      const limpo = email.trim().toLowerCase();
+      aoCriar(r.link ? { link: { email: limpo, ...r.link } } : { criado: limpo });
       setEmail("");
       setNome("");
+      setSenha("");
     } catch (falha) {
       setErro((falha as Error).message);
     } finally {
@@ -116,7 +128,7 @@ function Convidar({ eu, aoConvidar }: { eu: Eu; aoConvidar: (link: LinkGerado) =
   }
 
   return (
-    <Cartao titulo="Convidar uma pessoa">
+    <Cartao titulo="Criar um acesso">
       <form onSubmit={(e) => void enviar(e)} className="grid gap-3 text-sm">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1.5 font-semibold">
@@ -128,6 +140,37 @@ function Convidar({ eu, aoConvidar }: { eu: Eu; aoConvidar: (link: LinkGerado) =
             <input className="campo" maxLength={120} value={nome} onChange={(e) => setNome(e.target.value)} />
           </label>
         </div>
+        <fieldset className="grid gap-1.5">
+          <legend className="mb-1 font-semibold">Senha</legend>
+          <label className="flex items-center gap-2 text-tinta-2">
+            <input type="radio" name="modo" checked={modo === "senha"} onChange={() => setModo("senha")} />
+            Definir a senha agora (você passa para a pessoa)
+          </label>
+          <label className="flex items-center gap-2 text-tinta-2">
+            <input type="radio" name="modo" checked={modo === "link"} onChange={() => setModo("link")} />
+            Mandar um link para a pessoa criar a dela
+          </label>
+        </fieldset>
+        {modo === "senha" && (
+          <div className="grid gap-1.5">
+            <label className="grid gap-1.5 font-semibold">
+              Senha da pessoa (pelo menos 10 caracteres)
+              <input
+                className="campo"
+                type={verSenha ? "text" : "password"}
+                autoComplete="new-password"
+                required
+                minLength={10}
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+              />
+            </label>
+            <label className="flex items-center gap-2 text-tinta-2">
+              <input type="checkbox" checked={verSenha} onChange={(e) => setVerSenha(e.target.checked)} />
+              Mostrar a senha
+            </label>
+          </div>
+        )}
         <label className="grid gap-1.5 font-semibold">
           Papel
           <select
@@ -152,7 +195,7 @@ function Convidar({ eu, aoConvidar }: { eu: Eu; aoConvidar: (link: LinkGerado) =
           </p>
         )}
         <button type="submit" disabled={enviando} className="btn-laranja justify-self-start px-5 py-3 text-sm">
-          {enviando ? "Criando…" : "Criar o convite"}
+          {enviando ? "Criando…" : modo === "senha" ? "Criar o acesso" : "Criar e gerar o link"}
         </button>
       </form>
     </Cartao>
@@ -208,7 +251,7 @@ function LinhaAcesso({
             {!a.ativo ? (
               <span className="rounded-full bg-red-400/15 px-2.5 py-0.5 font-mono text-[11px] text-red-300">Bloqueado</span>
             ) : !a.senha_criada ? (
-              <span className="rounded-full bg-amber-400/15 px-2.5 py-0.5 font-mono text-[11px] text-amber-300">Convite pendente</span>
+              <span className="rounded-full bg-amber-400/15 px-2.5 py-0.5 font-mono text-[11px] text-amber-300">Ainda não entrou</span>
             ) : (
               <span className="rounded-full bg-ok/15 px-2.5 py-0.5 font-mono text-[11px] text-ok">Ativo</span>
             )}
@@ -296,19 +339,6 @@ function LinhaAcesso({
               {a.senha_criada ? "Link de senha nova" : "Novo link de convite"}
             </BotaoAcao>
           )}
-          {a.senha_criada && (
-            <BotaoAcao
-              disabled={ocupado}
-              onClick={() =>
-                void fazer(async () => {
-                  if (!window.confirm(`Tirar o app autenticador de ${a.email}? No próximo login, a pessoa cadastra outro celular.`)) return;
-                  await chamar(`${caminho}/app`, { metodo: "DELETE" });
-                })
-              }
-            >
-              Trocar o celular (app)
-            </BotaoAcao>
-          )}
           <BotaoAcao
             perigo
             disabled={ocupado}
@@ -348,6 +378,7 @@ export function AbaAcessos({ eu }: { eu: Eu }) {
   const [acessos, setAcessos] = useState<AcessoTela[] | null>(null);
   const [erro, setErro] = useState("");
   const [link, setLink] = useState<LinkGerado | null>(null);
+  const [criado, setCriado] = useState("");
 
   const carregar = useCallback(() => {
     chamar<{ acessos: AcessoTela[] }>("/api/vendedor/acessos")
@@ -361,11 +392,23 @@ export function AbaAcessos({ eu }: { eu: Eu }) {
       <header>
         <h1 className="font-display text-4xl uppercase">Acessos</h1>
         <p className="mt-1 text-sm text-tinta-2">
-          Quem entra no painel e o que cada um pode fazer. Todo acesso entra com senha e app autenticador; bloquear derruba a
-          pessoa na hora. Tudo fica nas últimas mudanças (Configurações).
+          Quem entra no painel e o que cada um pode fazer. Todo acesso entra com e-mail e senha; bloquear derruba a pessoa
+          na hora. Tudo fica nas últimas mudanças (Configurações).
         </p>
       </header>
       {link && <MostrarLink link={link} aoFechar={() => setLink(null)} />}
+      {criado && (
+        <section role="status" className="rounded-2xl border border-ok/40 bg-ok/10 p-4 text-sm">
+          <p className="font-bold">Acesso criado para {criado}</p>
+          <p className="mt-1 text-tinta-2">
+            Passe a senha só para a pessoa, de preferência por um canal diferente do e-mail. Ela entra em /vendedor e pode
+            trocar a senha em Minha conta.
+          </p>
+          <button type="button" onClick={() => setCriado("")} className="mt-2 rounded-full px-4 py-2 text-xs text-suave">
+            Fechar
+          </button>
+        </section>
+      )}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Cartao titulo="Quem tem acesso">
           {erro && (
@@ -383,10 +426,16 @@ export function AbaAcessos({ eu }: { eu: Eu }) {
             </ul>
           )}
         </Cartao>
-        <Convidar
+        <NovoAcesso
           eu={eu}
-          aoConvidar={(l) => {
-            setLink(l);
+          aoCriar={(r) => {
+            if ("link" in r) {
+              setLink(r.link);
+              setCriado("");
+            } else {
+              setCriado(r.criado);
+              setLink(null);
+            }
             carregar();
           }}
         />
@@ -418,7 +467,6 @@ export function AbaConta({ eu, aoSair }: { eu: Eu; aoSair: () => void }) {
               <dd className="text-tinta-2">{eu.permissoes.map((p) => nomes[p] ?? p).join(" · ")}</dd>
             </div>
           </dl>
-          <p className="mt-3 text-xs text-suave">Trocou de celular? Peça ao dono da loja para tirar o app antigo; no próximo login, você cadastra o novo.</p>
         </Cartao>
         <TrocarSenha senha={eu.email} aoTrocar={aoSair} />
       </div>

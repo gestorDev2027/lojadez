@@ -1,11 +1,13 @@
 // Quem entra no painel da loja e o que cada um pode fazer.
 //
-// - A conta de cada pessoa (senha, app autenticador, convites) fica no Supabase Auth (servidor/identidade.ts). Aqui
-//   ficam o papel e as permissões (loja.acessos) e as sessões do painel (loja.sessoes).
-// - Entrar: e-mail e senha e, sempre, o código do app autenticador. Quem ainda não tem o app cadastra na hora (QR code).
+// - A conta de cada pessoa (senha, convites) fica no Supabase Auth (servidor/identidade.ts). Aqui ficam o papel e as
+//   permissões (loja.acessos) e as sessões do painel (loja.sessoes).
+// - Entrar: e-mail e senha (18/11/2026: o painel deixou de pedir o código do app autenticador). O app que uma conta
+//   ainda tenha de antes é tirado no primeiro login ou troca de senha, porque com ele o Supabase recusa a troca de senha.
+// - O dono cria o acesso de outra pessoa já com a senha (e passa para ela) ou manda um link para ela criar a dela.
 // - A sessão é um token aleatório num cookie que o JavaScript da página não lê (servidor/http.ts). No banco fica só o
 //   hash dele. Vale ACESSO_HORAS. Bloquear ou remover a pessoa derruba as sessões dela na hora.
-// - Cinco erros (senha ou código) para o mesmo e-mail em 15 minutos bloqueiam esse e-mail por 15 minutos (por instância).
+// - Cinco senhas erradas para o mesmo e-mail em 15 minutos bloqueiam esse e-mail por 15 minutos (por instância).
 // - O dono pode tudo e é quem convida, muda papéis e bloqueia (aba Acessos). Ninguém altera o próprio acesso, e a loja
 //   sempre tem um dono ativo. Afiliados ainda não têm painel.
 // - O primeiro dono vem das variáveis de ambiente (LOJA_ADMIN_EMAIL e LOJA_ADMIN_SENHA): só enquanto não existe
@@ -18,7 +20,6 @@ import { identidade, type Conferencia, type TipoLink } from "./identidade";
 export const ACESSO_HORAS = 12;
 export const SENHA_MINIMA = 10;
 const EMAIL = /^[^@\s]{1,64}@[^@\s]{1,190}\.[a-z]{2,24}$/i;
-const CODIGO = /^\d{6}$/;
 
 export class ErroAcesso extends Error {
   constructor(
@@ -182,9 +183,16 @@ function bloqueado(email: string): boolean {
   return recentes.length >= 5;
 }
 
-function errou(email: string, mensagem = "E-mail ou senha errados.", status = 401): never {
+function errou(email: string): never {
   erros.set(email, [...(erros.get(email) ?? []), Date.now()]);
-  throw new ErroAcesso(mensagem, status);
+  throw new ErroAcesso("E-mail ou senha errados.", 401);
+}
+
+/** Tira o app autenticador que a conta ainda tenha de antes (com ele, o Supabase recusa trocar a senha). */
+async function tirarAppAntigo(conferencia: Conferencia): Promise<void> {
+  if ((await conferencia.fatores()).length === 0) return;
+  await identidade().zerarApps(conferencia.usuarioId);
+  await registrar(conferencia.email, "acesso", "App autenticador antigo tirado da conta (o painel entra só com senha)");
 }
 
 /** Confere a senha no Supabase. Sem dizer se o e-mail existe. A conferência precisa ser encerrada depois. */
@@ -208,17 +216,10 @@ export async function conferirCredenciais(email: string, senha: string): Promise
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
-export type Entrada =
-  | { etapa: "codigo" }
-  | { etapa: "cadastrar_app"; fator_id: string; qr: string; segredo: string }
-  | { etapa: "pronto"; token: string; expira_em: Date; acesso: ReturnType<typeof publico> };
+export type Entrada = { token: string; expira_em: Date; acesso: ReturnType<typeof publico> };
 
-/**
- * Entrar em até dois passos (a tela manda a senha de novo no segundo; nada fica guardado entre eles):
- * 1. e-mail e senha → pede o código do app ("codigo") ou, sem app, o QR code para cadastrar ("cadastrar_app");
- * 2. e-mail, senha e código (e o fator_id no cadastro) → abre a sessão.
- */
-export async function entrar(email: string, senha: string, codigo = "", fatorId = ""): Promise<Entrada> {
+/** Entrar: e-mail e senha conferem, o acesso está ativo e tem painel → abre a sessão. */
+export async function entrar(email: string, senha: string): Promise<Entrada> {
   email = (email ?? "").trim().toLowerCase();
   await acessoDoAmbiente();
   if (!(await uma("select email from loja.acessos limit 1")))
@@ -229,18 +230,8 @@ export async function entrar(email: string, senha: string, codigo = "", fatorId 
     if (!acesso) errou(email); // tem conta no Supabase, mas não tem acesso à loja: a mesma resposta da senha errada
     if (!acesso.ativo) throw new ErroAcesso("Este acesso está bloqueado. Fale com o dono da loja.", 403);
     if (acesso.papel === "afiliado") throw new ErroAcesso("Ainda não há painel para afiliados.", 403);
-
-    codigo = (codigo ?? "").replace(/\s/g, "");
-    const verificado = (await conferencia.fatores()).find((f) => f.verificado);
-    if (!codigo) {
-      if (verificado) return { etapa: "codigo" };
-      const app = await conferencia.cadastrarApp();
-      return { etapa: "cadastrar_app", fator_id: app.fatorId, qr: app.qr, segredo: app.segredo };
-    }
-    const fator = verificado?.id ?? (fatorId || "");
-    if (!CODIGO.test(codigo) || !fator || !(await conferencia.conferirCodigo(fator, codigo)))
-      errou(email, "Código errado ou vencido. Confira o app e tente de novo.");
     erros.delete(email);
+    await tirarAppAntigo(conferencia);
 
     const token = randomBytes(32).toString("base64url");
     const quando = agora();
@@ -259,8 +250,8 @@ export async function entrar(email: string, senha: string, codigo = "", fatorId 
         quando,
       ]);
     });
-    await registrar(email, "entrada", verificado ? "Entrou no painel" : "Cadastrou o app autenticador e entrou no painel");
-    return { etapa: "pronto", token, expira_em: expira, acesso: publico({ ...acesso, ultimo_acesso_em: quando }) };
+    await registrar(email, "entrada", "Entrou no painel");
+    return { token, expira_em: expira, acesso: publico({ ...acesso, ultimo_acesso_em: quando }) };
   } finally {
     await conferencia.encerrar();
   }
@@ -291,6 +282,7 @@ export async function trocarSenha(email: string, atual: string, nova: string): P
     throw erro;
   });
   try {
+    await tirarAppAntigo(conferencia);
     await conferencia.trocarSenha(nova);
   } finally {
     await conferencia.encerrar();
@@ -299,7 +291,7 @@ export async function trocarSenha(email: string, atual: string, nova: string): P
   await registrar(email, "senha", "Senha trocada");
 }
 
-/** O link de convite ou de troca de senha: a pessoa cria a senha nova. Depois, entra (e cadastra o app). */
+/** O link de convite ou de troca de senha: a pessoa cria a senha nova. Depois, entra. */
 export async function usarLink(tokenHash: string, tipo: TipoLink, senhaNova: string): Promise<{ email: string }> {
   conferirSenhaNova(senhaNova);
   if (!/^[A-Za-z0-9_-]{10,200}$/.test(tokenHash ?? "") || (tipo !== "convite" && tipo !== "senha"))
@@ -309,6 +301,7 @@ export async function usarLink(tokenHash: string, tipo: TipoLink, senhaNova: str
   try {
     const acesso = await buscar(conferencia.email);
     if (!acesso || !acesso.ativo) throw new ErroAcesso("Este acesso não está ativo. Fale com o dono da loja.", 403);
+    await tirarAppAntigo(conferencia);
     await conferencia.trocarSenha(senhaNova);
     await banco().consulta("update loja.acessos set usuario_id = $2, atualizado_em = $3 where email = $1", [
       acesso.email,
@@ -347,24 +340,42 @@ async function outroDonoAtivo(email: string): Promise<boolean> {
 const resumo = (a: Pick<Acesso, "papel" | "permissoes" | "ativo">) =>
   `${PAPEIS[a.papel].rotulo}${a.papel === "dono" ? "" : ` [${permissoesDe(a).join(", ") || "nada"}]`}${a.ativo ? "" : " (bloqueado)"}`;
 
+/**
+ * Um acesso novo. Com `senha`, a conta já nasce com ela (o dono passa a senha para a pessoa) e não há link. Sem
+ * `senha`, o link de convite: a pessoa abre e cria a dela.
+ */
 export async function convidar(
   quem: string,
   dados: Record<string, unknown>,
-): Promise<{ acesso: ReturnType<typeof publico>; link: Link }> {
+): Promise<{ acesso: ReturnType<typeof publico>; link: Link | null }> {
   const email = conferirEmail(String(dados.email ?? ""));
   const papel = conferirPapel(dados.papel);
   const permissoes = papel === "dono" ? [] : conferirPermissoes(dados.permissoes, papel);
   const nome = String(dados.nome ?? "").trim().slice(0, 120) || null;
+  const senha = typeof dados.senha === "string" && dados.senha !== "" ? dados.senha : null;
+  if (senha !== null) conferirSenhaNova(senha);
   if (await buscar(email)) throw new ErroAcesso("Esse e-mail já tem acesso.", 409);
-  const link = await identidade().convidar(email);
+
+  let usuarioId: string;
+  let link: Link | null = null;
+  if (senha !== null) {
+    const id = await identidade().novaConta(email, senha);
+    if (!id) throw new ErroAcesso("Esse e-mail já tem conta no login da loja. Crie o acesso pelo link, sem a senha.", 409);
+    usuarioId = id;
+  } else {
+    const convite = await identidade().convidar(email);
+    usuarioId = convite.usuarioId;
+    link = { token_hash: convite.tokenHash, tipo: convite.tipo };
+  }
   const quando = agora();
   await banco().consulta(
     `insert into loja.acessos (email, usuario_id, nome, papel, permissoes, ativo, criado_por, criado_em, atualizado_em)
      values ($1, $2, $3, $4, $5, true, $6, $7, $7)`,
-    [email, link.usuarioId, nome, papel, permissoes, quem, quando],
+    [email, usuarioId, nome, papel, permissoes, quem, quando],
   );
-  await registrar(quem, "acesso", `Convidou ${email}: ${resumo({ papel, permissoes, ativo: true })}`);
-  return { acesso: publico((await buscar(email))!), link: { token_hash: link.tokenHash, tipo: link.tipo } };
+  const como = senha !== null ? "Criou o acesso de" : "Convidou";
+  await registrar(quem, "acesso", `${como} ${email}: ${resumo({ papel, permissoes, ativo: true })}`);
+  return { acesso: publico((await buscar(email))!), link };
 }
 
 export async function alterar(
@@ -416,14 +427,4 @@ export async function novoLink(quem: string, email: string): Promise<Link> {
   await banco().consulta("update loja.acessos set usuario_id = $2 where email = $1", [email, link.usuarioId]);
   await registrar(quem, "acesso", `Gerou um link de ${link.tipo === "convite" ? "convite" : "troca de senha"} para ${email}`);
   return { token_hash: link.tokenHash, tipo: link.tipo };
-}
-
-/** A pessoa perdeu o celular: tira o app autenticador da conta; no próximo login, cadastra outro. */
-export async function zerarApp(quem: string, email: string): Promise<void> {
-  email = (email ?? "").trim().toLowerCase();
-  naoEhVoceMesmo(quem, email);
-  const acesso = await precisaExistir(email);
-  if (acesso.usuario_id) await identidade().zerarApps(acesso.usuario_id);
-  await fecharSessoes(email);
-  await registrar(quem, "acesso", `Tirou o app autenticador de ${email}`);
 }

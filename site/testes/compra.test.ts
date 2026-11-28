@@ -207,7 +207,7 @@ describe("compra", () => {
     const item = async () => (await estoque.painel()).itens.find((i) => i.produto_id === "pomada-modeladora")!;
 
     const a = await comprar({ produto: "pomada-modeladora", oferta: "q2" });
-    expect(await pedido(a.order_nsu)).toMatchObject({ produto_id: "pomada-modeladora", kits: 2, sku: "WLF-CAB-POMA-001" });
+    expect(await pedido(a.order_nsu)).toMatchObject({ produto_id: "pomada-modeladora", kits: 2, sku: "RFH-CAB-POMA-001" });
     expect(await item()).toMatchObject({ fisico: 3, reservado: 2, disponivel: 1 });
     await expect(comprar({ produto: "pomada-modeladora", oferta: "q2" })).rejects.toMatchObject({
       status: 409, message: "Só temos 1 em estoque. Escolha uma quantidade menor.",

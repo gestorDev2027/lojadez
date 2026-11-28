@@ -92,7 +92,7 @@ export async function girar(codigoDoCookie: string | null): Promise<Premio> {
     const ja = await buscarCodigo(codigoDoCookie);
     if (ja?.origem === "roleta" && (await aindaVale(ja))) return premio(ja);
   }
-  return premio(await criarCupom(c, { prefixo: "LOBO", origem: "roleta", descricao: "Roleta da página inicial" }));
+  return premio(await criarCupom(c, { prefixo: "RAFAH", origem: "roleta", descricao: "Roleta da página inicial" }));
 }
 
 type PedidoDaRoleta = { cpf: string; situacao: string };

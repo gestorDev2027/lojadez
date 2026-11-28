@@ -1,8 +1,10 @@
 ---
-// As páginas da loja feitas em Astro (vitrine e produto): o HTML já sai pronto do servidor, com o mesmo cabeçalho e
-// rodapé do app React. A troca de página usa a transição nativa do navegador (@view-transition, em styles.css): a foto do
-// produto "voa" do cartão para a página dele. Navegador sem suporte só abre a página.
+// As páginas da loja feitas em Astro (início, vitrine e produto): o HTML já sai pronto do servidor, com o mesmo cabeçalho
+// e rodapé do app React e o tema da Rafah. A troca de página usa a transição nativa do navegador (@view-transition, em
+// styles.css): a foto do produto "voa" do cartão para a página dele. Navegador sem suporte só abre a página.
+import Fontes from "../components/Fontes.astro";
 import Simbolo from "../components/Simbolo.astro";
+import { cfg } from "../servidor/config";
 import "../app/styles.css";
 
 type Props = {
@@ -18,18 +20,19 @@ const { titulo, descricao, imagem, precoCentavos, nomeLoja, testes = false, dado
 const base = Astro.url.origin;
 const foto = imagem ? new URL(imagem, base).href : undefined;
 const canonico = new URL(Astro.url.pathname, base).href;
-const [antes, depois] = nomeLoja.includes("&")
-  ? [nomeLoja.split("&")[0].trim(), "& " + nomeLoja.split("&").slice(1).join("&").trim()]
-  : [nomeLoja, ""];
 const jsonLd = dadosGoogle ? JSON.stringify(dadosGoogle).replace(/</g, "\\u003c") : null;
+// Quem vende (Código de Defesa do Consumidor, decreto 7.962/2013): o que estiver preenchido em Configurações → Loja.
+const { razaoSocial, cnpj, email } = (await cfg()).EMPRESA;
+const cnpjFormatado = cnpj.length === 14 ? cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : "";
+const empresa = [razaoSocial, cnpjFormatado && `CNPJ ${cnpjFormatado}`].filter(Boolean).join(" · ");
 ---
 
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="tema-rafah">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0b0b" />
+    <meta name="theme-color" content="#fff8f0" />
     <link rel="canonical" href={canonico} />
     {descricao && <meta name="description" content={descricao} />}
     <meta property="og:type" content={precoCentavos !== undefined ? "product" : "website"} />
@@ -41,12 +44,8 @@ const jsonLd = dadosGoogle ? JSON.stringify(dadosGoogle).replace(/</g, "\\u003c"
     {precoCentavos !== undefined && <meta property="product:price:currency" content="BRL" />}
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
-      rel="stylesheet"
-    />
+    <Fontes />
+    <slot name="head" />
     {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
     <title>{titulo}</title>
   </head>
@@ -55,17 +54,15 @@ const jsonLd = dadosGoogle ? JSON.stringify(dadosGoogle).replace(/</g, "\\u003c"
       <header class="sticky top-0 z-20 border-b border-linha bg-fundo/80 backdrop-blur" style="view-transition-name: cabecalho">
         <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <a href="/" aria-label={`Voltar para a página da ${nomeLoja}`}>
-            <span class="flex items-center gap-2.5">
-              <Simbolo class="h-6" />
-              <span class="font-display text-[1.7rem] uppercase leading-none tracking-wide">
-                {antes}{depois && <span class="text-laranja"> {depois}</span>}
-              </span>
+            <span class="flex items-center gap-2">
+              <Simbolo class="h-7" />
+              <span class="font-marca text-[1.75rem] leading-none">{nomeLoja}</span>
             </span>
           </a>
           <div class="flex items-center gap-3">
             {
               testes && (
-                <span class="rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 font-mono text-xs font-bold text-amber-300">
+                <span class="rounded-full border border-alerta/40 bg-alerta/10 px-3 py-1 font-mono text-xs font-bold text-alerta">
                   AMBIENTE DE TESTES
                 </span>
               )
@@ -85,7 +82,11 @@ const jsonLd = dadosGoogle ? JSON.stringify(dadosGoogle).replace(/</g, "\\u003c"
       </main>
       <footer class="border-t border-linha">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-suave">
-          <span>© {new Date().getFullYear()} {nomeLoja}</span>
+          <span>
+            © {new Date().getFullYear()} {nomeLoja}
+            {empresa && <span class="block text-xs">{empresa}</span>}
+            {email && <a href={`mailto:${email}`} class="block text-xs underline">{email}</a>}
+          </span>
           <span>Seus dados são usados só para entregar o pedido e falar com você sobre ele.</span>
         </div>
       </footer>

@@ -19,7 +19,7 @@ describe("configurações", () => {
   });
 
   it("monta a configuração: banco vale sobre o ambiente, que vale sobre o padrão", () => {
-    expect(montar().LOJA_NOME).toBe("Wolf & Co");
+    expect(montar().LOJA_NOME).toBe("Rafah");
     process.env.LOJA_NOME = "Do Ambiente";
     expect(montar().LOJA_NOME).toBe("Do Ambiente");
     expect(montar({ LOJA_NOME: "Do Banco" }).LOJA_NOME).toBe("Do Banco");

@@ -227,7 +227,7 @@ function RoletaProxima({ nsu }: { nsu: string }) {
         </>
       ) : (
         <>
-          <p className="mt-2 text-sm text-suave">Gire a roleta e ganhe um desconto para usar quando o refil acabar.</p>
+          <p className="mt-2 text-sm text-suave">Gire a roleta e ganhe um desconto para a próxima compra.</p>
           <p aria-live="polite" className="my-2 font-display text-6xl leading-none font-extrabold text-laranja-2">
             R$ {mostrador}
           </p>
@@ -263,7 +263,7 @@ function Selo({ ok = false }: { ok?: boolean }) {
   return (
     <span
       aria-hidden
-      className={`grid size-12 place-items-center rounded-full text-2xl ${ok ? "bg-ok/15 text-ok" : "bg-amber-400/15 text-amber-300"}`}
+      className={`grid size-12 place-items-center rounded-full text-2xl ${ok ? "bg-ok/15 text-ok" : "bg-alerta/10 text-alerta"}`}
     >
       {ok ? "✓" : "…"}
     </span>

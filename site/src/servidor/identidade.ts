@@ -1,5 +1,6 @@
-// As contas de quem entra no painel ficam no Supabase Auth: a senha (o hash fica lá), o app autenticador (TOTP) e os
-// links de convite e de troca de senha. O papel e as permissões de cada pessoa ficam no nosso banco (servidor/acesso.ts).
+// As contas de quem entra no painel ficam no Supabase Auth: a senha (o hash fica lá) e os links de convite e de troca de
+// senha. O papel e as permissões de cada pessoa ficam no nosso banco (servidor/acesso.ts). O painel entra só com e-mail e
+// senha: o app autenticador (TOTP) que alguma conta ainda tenha de antes é tirado no primeiro uso (servidor/acesso.ts).
 //
 // A sessão do painel é nossa (um token aleatório em cookie, servidor/acesso.ts): a sessão que o Supabase abre em cada
 // conferência só serve para aquele passo e é encerrada logo depois (nenhum token do Supabase vai para o navegador).
@@ -19,10 +20,8 @@ export interface Fator {
 export interface Conferencia {
   usuarioId: string;
   email: string;
+  /** Os apps autenticadores que a conta ainda tem (do tempo em que o painel pedia o código). */
   fatores(): Promise<Fator[]>;
-  /** Começa o cadastro de um app autenticador (tira os cadastros que ficaram pela metade). */
-  cadastrarApp(): Promise<{ fatorId: string; qr: string; segredo: string }>;
-  conferirCodigo(fatorId: string, codigo: string): Promise<boolean>;
   trocarSenha(nova: string): Promise<void>;
   encerrar(): Promise<void>;
 }
@@ -37,8 +36,13 @@ export interface Identidade {
   linkDeSenha(email: string): Promise<{ usuarioId: string; tokenHash: string }>;
   /** A conta do acesso das variáveis de ambiente (a primeira da loja). Já existindo, só devolve o id. */
   criarConta(email: string, senha: string): Promise<string>;
+  /** Uma conta nova já com a senha (o dono cria o acesso na aba Acessos). null quando o e-mail já tem conta. */
+  novaConta(email: string, senha: string): Promise<string | null>;
   apagarConta(usuarioId: string): Promise<void>;
-  /** Tira os apps autenticadores da conta (a pessoa perdeu o celular): no próximo login, cadastra de novo. */
+  /**
+   * Tira os apps autenticadores da conta. Com um app cadastrado, o Supabase recusa trocar a senha numa sessão que não
+   * passou pelo código (insufficient_aal), e o painel não pede mais o código.
+   */
   zerarApps(usuarioId: string): Promise<void>;
 }
 
@@ -81,19 +85,7 @@ function conferencia(cliente: SupabaseClient, usuarioId: string, email: string):
     async fatores() {
       const { data, error } = await cliente.auth.mfa.listFactors();
       if (error) falhou("listar os apps", error);
-      return data.all.filter((f) => f.factor_type === "totp").map((f) => ({ id: f.id, verificado: f.status === "verified" }));
-    },
-    async cadastrarApp() {
-      for (const f of await this.fatores()) if (!f.verificado) await cliente.auth.mfa.unenroll({ factorId: f.id });
-      const { data, error } = await cliente.auth.mfa.enroll({ factorType: "totp", friendlyName: `Painel ${Date.now()}` });
-      if (error) falhou("cadastrar o app", error);
-      return { fatorId: data.id, qr: data.totp.qr_code, segredo: data.totp.secret };
-    },
-    async conferirCodigo(fatorId, codigo) {
-      const { error } = await cliente.auth.mfa.challengeAndVerify({ factorId: fatorId, code: codigo });
-      if (!error) return true;
-      if (["mfa_verification_failed", "mfa_challenge_expired", "mfa_factor_not_found", "validation_failed"].includes(error.code ?? "")) return false;
-      falhou("conferir o código", error);
+      return data.all.map((f) => ({ id: f.id, verificado: f.status === "verified" }));
     },
     async trocarSenha(nova) {
       const { error } = await cliente.auth.updateUser({ password: nova });
@@ -147,6 +139,14 @@ const supabase: Identidade = {
     if (!error) return data.user.id;
     if (error.code !== "email_exists" && error.code !== "user_already_exists") falhou("criar a conta", error);
     return (await this.linkDeSenha(email)).usuarioId; // já existe: o link (não enviado) só serve para achar o id
+  },
+
+  async novaConta(email, senha) {
+    const { data, error } = await clienteAdmin().auth.admin.createUser({ email, password: senha, email_confirm: true });
+    if (!error) return data.user.id;
+    if (error.code === "email_exists" || error.code === "user_already_exists") return null;
+    if (error.code === "weak_password") throw new ErroIdentidade("Senha fraca: misture letras, números e símbolos.", 422);
+    falhou("criar a conta", error);
   },
 
   async apagarConta(usuarioId) {

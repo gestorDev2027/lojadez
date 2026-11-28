@@ -14,6 +14,8 @@ export type Loja = {
   nome: string;
   whatsapp: string;
   testes: boolean;
+  kit_ativo: boolean; // o kit de lâminas ainda está à venda
+  principal: string | null; // o produto do checkout sem ?produto= (quando o kit saiu de venda)
   produto: Produto;
   foto: string;
   ofertas: Oferta[];

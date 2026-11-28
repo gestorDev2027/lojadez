@@ -37,29 +37,29 @@ describe("SKU automático", () => {
   });
 
   it("monta o começo pela categoria e pelo nome, sem acento nem palavras vazias", () => {
-    expect(sku.base("Pomada Modeladora", "Cabelo")).toBe("WLF-CAB-POMA");
+    expect(sku.base("Pomada Modeladora", "Cabelo")).toBe("RFH-CAB-POMA");
     expect(sku.base("Óleo de Barba", "Barba", "wolf")).toBe("WOLF-BAR-OLEO");
-    expect(sku.base("Kit de Lâminas", null)).toBe("WLF-GER-LAMI");
+    expect(sku.base("Kit de Lâminas", null)).toBe("RFH-GER-LAMI");
     expect(sku.normalizar(" abc 12-x ")).toBe("ABC-12-X");
   });
 
   it("gera o próximo número livre e não deixa dois produtos com o mesmo SKU", async () => {
     const a = await salvar(POMADA, null, null);
-    expect(a.sku).toBe("WLF-CAB-POMA-001");
+    expect(a.sku).toBe("RFH-CAB-POMA-001");
     const b = await salvar({ ...POMADA, nome: "Pomada Matte" }, null, null);
-    expect(b.sku).toBe("WLF-CAB-POMA-002");
-    await expect(salvar({ ...POMADA, nome: "Outra", sku: "wlf-cab-poma-001" }, null, null)).rejects.toThrow(
-      "O SKU WLF-CAB-POMA-001 já é do produto “Pomada Modeladora”.",
+    expect(b.sku).toBe("RFH-CAB-POMA-002");
+    await expect(salvar({ ...POMADA, nome: "Outra", sku: "rfh-cab-poma-001" }, null, null)).rejects.toThrow(
+      "O SKU RFH-CAB-POMA-001 já é do produto “Pomada Modeladora”.",
     );
     // O próprio produto pode manter o SKU dele.
-    expect((await salvar({ ...POMADA, sku: "WLF-CAB-POMA-001", chamada: "nova" }, a.slug, null)).sku).toBe("WLF-CAB-POMA-001");
+    expect((await salvar({ ...POMADA, sku: "RFH-CAB-POMA-001", chamada: "nova" }, a.slug, null)).sku).toBe("RFH-CAB-POMA-001");
   });
 
   it("gera o SKU dos produtos antigos que estão sem", async () => {
     await salvar(POMADA, null, null);
     await banco().consulta("update loja.produtos set sku = null");
     expect(await estoque.gerarSkusQueFaltam(null)).toBe(1);
-    expect((await item("pomada-modeladora")).sku).toBe("WLF-CAB-POMA-001");
+    expect((await item("pomada-modeladora")).sku).toBe("RFH-CAB-POMA-001");
   });
 });
 
@@ -170,6 +170,6 @@ describe("estoque", () => {
     const ruim = await chamar((ctx) => rotaLancar({ ...ctx, params: { produto: "nao-existe" } } as any), { corpo: { tipo: "entrada", quantidade: 1 }, token });
     expect(ruim).toMatchObject({ status: 404, dados: { erro: "Produto não encontrado." } });
     const criado = await chamar(rotaCriar, { corpo: { ...POMADA, nome: "Gel Fixador" }, token });
-    expect(criado.dados.sku).toBe("WLF-CAB-GELX-001");
+    expect(criado.dados.sku).toBe("RFH-CAB-GELX-001");
   });
 });

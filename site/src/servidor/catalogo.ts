@@ -6,6 +6,8 @@
 // - a partir de quantos kits o frete é grátis (a loja paga a Loggi);
 // - destaque, categoria e selo na vitrine, e as categorias da loja;
 // - a foto do kit (tabela `fotos`).
+// - se o kit está à venda (28/11/2026: a loja virou a Rafah, de pulseiras sensoriais, e o kit saiu de venda; sem o
+//   ajuste `kit_ativo`, ele fica fora da vitrine e os pedidos dele são recusados, mas o histórico continua).
 // Cada instância guarda os ajustes por CACHE_MS; quem grava limpa na hora.
 import { agora, banco, gravarAjustes, lerAjustes, uma } from "./banco";
 import { cfg } from "./config";
@@ -37,7 +39,7 @@ export const OFERTA_PADRAO = "kit2";
 export const MONTAR_MINIMO = 4;
 const MONTAR_PADRAO = { ativo: true, maximo: 10, preco_kit_centavos: 1990 };
 const FRETE_GRATIS_PADRAO = 4;
-export const CATEGORIAS_PADRAO = ["Barbear", "Cabelo", "Barba", "Kits"];
+export const CATEGORIAS_PADRAO = ["Pulseiras sensoriais", "Acessórios sensoriais", "Kits"];
 
 export const TIPOS_FOTO: Record<string, number[]> = {
   "image/jpeg": [0xff, 0xd8, 0xff],
@@ -82,6 +84,19 @@ export async function produto() {
 export async function categorias(): Promise<string[]> {
   const a = await ajustes();
   return [...(a.categorias?.length ? a.categorias : CATEGORIAS_PADRAO)];
+}
+
+/** As abas da vitrine: as categorias da loja que têm produto (na ordem da loja) e, depois, as que algum produto usa mas
+ *  saíram da lista (ex.: "Cabelo", de antes da Rafah), para nenhum produto ficar sem aba. */
+export async function categoriasDaVitrine(usadas: Iterable<string | null | undefined>): Promise<string[]> {
+  const emUso = [...new Set([...usadas].filter((c): c is string => Boolean(c)))];
+  const daLoja = (await categorias()).filter((c) => emUso.includes(c));
+  return [...daLoja, ...emUso.filter((c) => !daLoja.includes(c))];
+}
+
+/** O kit de lâminas está à venda? Sem o ajuste, não (a loja passou a vender as pulseiras). */
+export async function kitAtivo(): Promise<boolean> {
+  return (await ajustes()).kit_ativo === true;
 }
 
 /** Destaque, categoria e selo do kit na vitrine. */
@@ -225,6 +240,7 @@ export async function salvar(dados: Record<string, any>) {
   }
   for (const [chave, [rotulo, minimo, maximo]] of Object.entries(MEDIDAS_KIT))
     if (chave in dados) novos[chave] = inteiro(dados[chave], rotulo, minimo, maximo);
+  if ("kit_ativo" in dados) novos.kit_ativo = dados.kit_ativo === true;
   if ("destaque" in dados) novos.destaque = Boolean(dados.destaque);
   if ("categoria" in dados) novos.categoria = String(dados.categoria ?? "").slice(0, 40) || null;
   if ("selo" in dados) novos.selo = umaLinha(dados.selo).slice(0, 40) || null;
@@ -269,6 +285,7 @@ export async function salvar(dados: Record<string, any>) {
 export async function resumo() {
   return {
     produto: await produto(),
+    kit_ativo: await kitAtivo(),
     ofertas: await ofertas(false),
     foto: await urlFoto(),
     foto_enviada: (await foto()) !== null,

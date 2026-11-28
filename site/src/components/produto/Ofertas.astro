@@ -14,7 +14,7 @@ const avisar = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Olá! Quero
 ---
 
 <div class="grid gap-5" data-compra>
-  {p.esgotado && <p class="inline-block justify-self-start rounded-full bg-white/10 px-3 py-1 font-mono text-xs font-bold tracking-widest text-tinta uppercase">Esgotado</p>}
+  {p.esgotado && <p class="inline-block justify-self-start rounded-full bg-linha px-3 py-1 font-mono text-xs font-bold tracking-widest text-tinta uppercase">Esgotado</p>}
   {poucas && <p class="font-mono text-xs font-bold tracking-widest text-laranja-2 uppercase">Últimas {p.disponivel} unidades</p>}
   {
     p.ofertas.length > 0 && (
@@ -30,7 +30,7 @@ const avisar = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Olá! Quero
         <a href={comprar(o.id)} class="flex items-center justify-between gap-3 rounded-2xl border border-linha-2 px-4 py-3 hover:border-laranja">
           <span>
             <span class="font-bold">{o.titulo}</span>
-            {o.selo && <span class="ml-2 rounded-full bg-laranja px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-black">{o.selo}</span>}
+            {o.selo && <span class="ml-2 rounded-full bg-laranja px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-fundo">{o.selo}</span>}
             {o.frete_gratis && <span class="ml-2 font-mono text-[11px] font-bold uppercase text-ok">Frete grátis</span>}
           </span>
           <span class="font-mono font-bold">{reais(o.preco_centavos)}</span>

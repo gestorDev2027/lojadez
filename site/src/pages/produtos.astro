@@ -1,5 +1,5 @@
 ---
-// A vitrine: o kit de lâminas e os produtos, com o HTML pronto do servidor (antes era o app React, que buscava /api/vitrine
+// A vitrine: os produtos (e o kit de lâminas, se ainda estiver à venda), com o HTML pronto do servidor (antes era o app React, que buscava /api/vitrine
 // depois de abrir). Filtro de categoria, ordem e o banner dos destaques são um script pequeno, sem React.
 // A página fica no cache da CDN; a loja limpa o cache quando o vendedor muda algo ou o estoque zera (servidor/cdn.ts).
 import Loja from "../layouts/Loja.astro";
@@ -9,10 +9,9 @@ import { emCache, fotoOtimizada } from "../servidor/cdn";
 import { cfg } from "../servidor/config";
 import { vitrine } from "../servidor/produtos";
 
-const [c, itensBrutos, todas, fotoKit] = await Promise.all([cfg(), vitrine(), catalogo.categorias(), catalogo.urlFoto()]);
+const [c, itensBrutos, fotoKit] = await Promise.all([cfg(), vitrine(), catalogo.urlFoto()]);
 const itens = itensBrutos.map((i) => ({ ...i, foto: fotoOtimizada(i.foto, 640) }));
-const usadas = new Set(itens.map((i) => i.categoria));
-const categorias = todas.filter((cat) => usadas.has(cat));
+const categorias = await catalogo.categoriasDaVitrine(itens.map((i) => i.categoria));
 const destaques = itens.filter((i) => i.destaque);
 const banner = destaques.length ? destaques : itens.slice(0, 1);
 const maisVendidos = [...itens].filter((i) => i.vendidos > 0).sort((a, b) => b.vendidos - a.vendidos).slice(0, 4);
@@ -25,7 +24,7 @@ emCache(Astro.response.headers);
 
 <Loja
   titulo={`Produtos · ${c.LOJA_NOME}`}
-  descricao={`Barbear, barba e cabelo na ${c.LOJA_NOME}: lâmina nova todo santo dia, sem enrolação.`}
+  descricao={`Pulseiras e acessórios sensoriais feitos à mão para crianças com TEA, na ${c.LOJA_NOME}.`}
   imagem={fotoKit}
   nomeLoja={c.LOJA_NOME}
   testes={testes}
@@ -55,7 +54,7 @@ emCache(Astro.response.headers);
               <img src={i.foto} alt={i.nome} class="aspect-[4/3] w-full rounded-2xl object-cover md:aspect-square" loading={n === 0 ? "eager" : "lazy"} />
               <div class="grid content-center gap-3">
                 <p class="flex flex-wrap gap-2">
-                  <span class="rounded-full bg-laranja px-3 py-1 font-mono text-[11px] font-bold text-black uppercase">Destaque</span>
+                  <span class="rounded-full bg-laranja px-3 py-1 font-mono text-[11px] font-bold text-fundo uppercase">Destaque</span>
                   {i.selo && <span class="rounded-full border border-laranja/60 px-3 py-1 font-mono text-[11px] font-bold text-laranja-2 uppercase">{i.selo}</span>}
                 </p>
                 <h2 class="font-display text-4xl leading-none font-extrabold uppercase md:text-5xl">{i.nome}</h2>
@@ -71,7 +70,7 @@ emCache(Astro.response.headers);
                 )}
                 <div class="mt-2 flex flex-wrap gap-3">
                   {i.esgotado ? (
-                    <span class="rounded-full bg-white/10 px-6 py-3.5 text-sm font-bold text-suave">Esgotado</span>
+                    <span class="rounded-full bg-linha px-6 py-3.5 text-sm font-bold text-suave">Esgotado</span>
                   ) : (
                     <a href={i.comprar} class="btn-laranja px-6 py-3.5 text-sm">Comprar</a>
                   )}
@@ -89,7 +88,7 @@ emCache(Astro.response.headers);
                   type="button"
                   data-ir={n}
                   aria-label={`Destaque ${n + 1}: ${i.nome}`}
-                  class={`h-2 rounded-full transition-all ${n === 0 ? "w-6 bg-laranja" : "w-2 bg-white/30"}`}
+                  class={`h-2 rounded-full transition-all ${n === 0 ? "w-6 bg-laranja" : "w-2 bg-linha-2"}`}
                 />
               ))}
             </div>
@@ -108,7 +107,7 @@ emCache(Astro.response.headers);
                 <a href={i.url} data-astro-prefetch class="flex items-center gap-3 rounded-2xl border border-linha bg-cartao p-2 hover:border-laranja">
                   <span class="relative shrink-0">
                     <img src={i.foto} alt="" class="size-16 rounded-xl object-cover" loading="lazy" />
-                    <span class="absolute -top-2 -left-2 grid size-6 place-items-center rounded-full bg-laranja font-mono text-xs font-bold text-black">{n + 1}</span>
+                    <span class="absolute -top-2 -left-2 grid size-6 place-items-center rounded-full bg-laranja font-mono text-xs font-bold text-fundo">{n + 1}</span>
                   </span>
                   <span class="min-w-0">
                     <span class="line-clamp-2 text-sm font-semibold">{i.nome}</span>
@@ -131,7 +130,7 @@ emCache(Astro.response.headers);
               type="button"
               data-categoria={cat}
               aria-selected={cat === "" ? "true" : "false"}
-              class={`shrink-0 rounded-lg px-4 py-2 text-sm font-semibold ${cat === "" ? "bg-laranja text-black" : "text-tinta-2 hover:text-tinta"}`}
+              class={`shrink-0 rounded-lg px-4 py-2 text-sm font-semibold ${cat === "" ? "bg-laranja text-fundo" : "text-tinta-2 hover:text-tinta"}`}
             >
               {cat || "Todos"}
             </button>
@@ -163,9 +162,9 @@ emCache(Astro.response.headers);
                   style={produtoDe(i.url) ? `view-transition-name: foto-${i.id}` : undefined}
                 />
                 {i.esgotado ? (
-                  <span class="absolute top-3 left-3 rounded-full bg-black/80 px-2.5 py-1 font-mono text-[10px] font-bold text-tinta uppercase">Esgotado</span>
+                  <span class="absolute top-3 left-3 rounded-full bg-cartao/90 px-2.5 py-1 font-mono text-[10px] font-bold text-tinta uppercase">Esgotado</span>
                 ) : (
-                  i.selo && <span class="absolute top-3 left-3 rounded-full bg-laranja px-2.5 py-1 font-mono text-[10px] font-bold text-black uppercase">{i.selo}</span>
+                  i.selo && <span class="absolute top-3 left-3 rounded-full bg-laranja px-2.5 py-1 font-mono text-[10px] font-bold text-fundo uppercase">{i.selo}</span>
                 )}
               </a>
               <div class="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
@@ -184,7 +183,7 @@ emCache(Astro.response.headers);
                     {i.frete_gratis_a_partir > 0 && <span class="text-ok"> · frete grátis a partir de {i.frete_gratis_a_partir}</span>}
                   </p>
                   {i.esgotado ? (
-                    <a href={i.url} class="mt-3 block rounded-full bg-white/10 px-4 py-2.5 text-center text-xs font-bold text-suave">Esgotado</a>
+                    <a href={i.url} class="mt-3 block rounded-full bg-linha px-4 py-2.5 text-center text-xs font-bold text-suave">Esgotado</a>
                   ) : (
                     <a href={i.comprar} class="btn-laranja mt-3 block px-4 py-2.5 text-center text-xs">Comprar</a>
                   )}
@@ -234,7 +233,7 @@ emCache(Astro.response.headers);
         const ativa = a === aba;
         a.setAttribute("aria-selected", String(ativa));
         a.classList.toggle("bg-laranja", ativa);
-        a.classList.toggle("text-black", ativa);
+        a.classList.toggle("text-fundo", ativa);
         a.classList.toggle("text-tinta-2", !ativa);
       }
       aplicar();
@@ -261,7 +260,7 @@ emCache(Astro.response.headers);
       p.classList.toggle("w-6", i === atual);
       p.classList.toggle("bg-laranja", i === atual);
       p.classList.toggle("w-2", i !== atual);
-      p.classList.toggle("bg-white/30", i !== atual);
+      p.classList.toggle("bg-linha-2", i !== atual);
     });
   }
   if (slides.length > 1) {

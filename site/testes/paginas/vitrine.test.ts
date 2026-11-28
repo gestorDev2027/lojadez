@@ -74,7 +74,7 @@ describe("vitrine e produto em Astro", () => {
     expect(r.html).toContain("view-transition-name: foto-pomada-modeladora");
     const jsonLd = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(r.html)![1]);
     expect(jsonLd).toMatchObject({
-      "@type": "Product", name: "Pomada Modeladora", sku: "WLF-CAB-POMA-001", category: "Cabelo",
+      "@type": "Product", name: "Pomada Modeladora", sku: "RFH-CAB-POMA-001", category: "Cabelo",
       offers: { lowPrice: "39.90", highPrice: "69.90", offerCount: 2, availability: "https://schema.org/InStock", priceCurrency: "BRL" },
     });
     // O bloco de compra aparece já com os dados do cache (funciona mesmo antes da Server Island chegar), e a ilha

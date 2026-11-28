@@ -1,0 +1,13 @@
+---
+// As fontes do Google. A loja (tema da Rafah): Fredoka nos títulos, Nunito no texto e Pacifico só no nome da marca. O
+// painel do vendedor continua com as do tema escuro (Bebas Neue, Inter e JetBrains Mono), mais a Pacifico da marca.
+type Props = { painel?: boolean };
+const { painel = false } = Astro.props;
+const familias = painel
+  ? "family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Pacifico"
+  : "family=Fredoka:wght@500;600;700&family=Nunito:wght@400;500;600;700;800&family=Pacifico";
+---
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href={`https://fonts.googleapis.com/css2?${familias}&display=swap`} rel="stylesheet" />

@@ -1,32 +1,38 @@
 ---
 // As páginas do app React (checkout, obrigado e vendedor). O React roda no navegador; o servidor
 // manda pronto o que o Google e as prévias de link (WhatsApp, Instagram) leem: título, descrição, foto e preço.
+// O tema: "loja" (o claro da Rafah, para o cliente) ou "painel" (o escuro, da área do vendedor).
 import { App } from "../app/App";
+import { cfg } from "../servidor/config";
+import Fontes from "../components/Fontes.astro";
 import "../app/styles.css";
 
 type Props = {
-  titulo?: string;
+  titulo?: string; // sem o nome da loja: ele entra no fim
   descricao?: string;
   imagem?: string; // caminho da foto (/produto/foto?v=...)
   precoCentavos?: number;
   indexar?: boolean;
+  tema?: "loja" | "painel";
 };
-const { titulo = "Wolf & Co", descricao, imagem, precoCentavos, indexar = false } = Astro.props;
+const { titulo, descricao, imagem, precoCentavos, indexar = false, tema = "loja" } = Astro.props;
+const nomeLoja = (await cfg()).LOJA_NOME;
+const tituloCompleto = titulo ? `${titulo} · ${nomeLoja}` : nomeLoja;
 const base = Astro.url.origin;
 const foto = imagem ? new URL(imagem, base).href : undefined;
 ---
 
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class={tema === "loja" ? "tema-rafah" : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0b0b" />
+    <meta name="theme-color" content={tema === "loja" ? "#fff8f0" : "#0b0b0b"} />
     {!indexar && <meta name="robots" content="noindex" />}
     {indexar && <link rel="canonical" href={new URL(Astro.url.pathname, base).href} />}
     {descricao && <meta name="description" content={descricao} />}
     {indexar && <meta property="og:type" content={precoCentavos !== undefined ? "product" : "website"} />}
-    {indexar && <meta property="og:title" content={titulo} />}
+    {indexar && <meta property="og:title" content={tituloCompleto} />}
     {indexar && descricao && <meta property="og:description" content={descricao} />}
     {indexar && foto && <meta property="og:image" content={foto} />}
     {indexar && <meta property="og:url" content={new URL(Astro.url.pathname, base).href} />}
@@ -34,13 +40,8 @@ const foto = imagem ? new URL(imagem, base).href : undefined;
     {precoCentavos !== undefined && <meta property="product:price:currency" content="BRL" />}
     {indexar && <meta name="twitter:card" content="summary_large_image" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
-      rel="stylesheet"
-    />
-    <title>{titulo}</title>
+    <Fontes painel={tema === "painel"} />
+    <title>{tituloCompleto}</title>
   </head>
   <body>
     <div id="raiz"><App client:only="react" /></div>
