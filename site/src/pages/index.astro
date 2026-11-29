@@ -9,10 +9,12 @@
 import Loja from "../layouts/Loja.astro";
 import Compra from "../components/produto/Compra.astro";
 import Ofertas from "../components/produto/Ofertas.astro";
+import Peca from "../components/Peca.astro";
+import Simbolo from "../components/Simbolo.astro";
 import { reais } from "../app/api";
 import { emCache } from "../servidor/cdn";
 import { cfg } from "../servidor/config";
-import { FOTO_PADRAO, principal, publico } from "../servidor/produtos";
+import { principal, publico } from "../servidor/produtos";
 
 const c = await cfg();
 const produto = await principal();
@@ -21,10 +23,12 @@ const testes = c.LOGGI_AMBIENTE === "simulado" || c.INFINITEPAY_AMBIENTE === "si
 const base = c.SITE_URL.startsWith("http") ? c.SITE_URL : Astro.url.origin;
 emCache(Astro.response.headers);
 
-// As fotos: a enviada no painel (se houver) e as duas da pulseira de verdade, que ficam no site.
-const FOTO_1 = "/assets/img/pulseira-1.jpg";
-const FOTO_2 = "/assets/img/pulseira-2.jpg";
-const fotoProduto = p && p.foto !== FOTO_PADRAO ? p.foto : FOTO_1;
+// As imagens da vitrine são as da marca (o cartaz e a grade de modelos, em /assets/img/rafah/). A foto do produto
+// cadastrada no painel aparece depois: na página do produto e no carrinho (checkout).
+const IMG = "/assets/img/rafah";
+const FOTO_PULSO = `${IMG}/rafah-pulso.webp`;
+const CARTAZ = `${IMG}/rafah-cartaz.jpg`; // para o link compartilhado (WhatsApp, Facebook) e o Google
+const fotoProduto = CARTAZ;
 
 const precos = p?.ofertas.map((o) => o.preco_centavos) ?? [];
 const menor = precos.length ? Math.min(...precos) : 0;
@@ -50,43 +54,74 @@ const tipoScript = segundoPlano ? "text/partytown" : "text/javascript";
 const pixel = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',${JSON.stringify(metaPixelId)});fbq('track','PageView');`;
 const gtm = `window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id='+encodeURIComponent(${JSON.stringify(gtmId)});document.head.appendChild(s);`;
 
+// Os cartões do cartaz da marca (ícone num círculo colorido + frase curta). Sem promessa de tratamento: "ajuda a
+// acalmar" no lugar de "reduz a ansiedade" (a Meta e o Código do Consumidor pedem cuidado com promessa de saúde).
 const beneficios = [
   {
-    titulo: "Um lugar para as mãos",
-    texto: "Muitas crianças precisam mexer as mãos para se organizar. Com a pulseira, esse estímulo fica sempre ali, no pulso.",
-    cor: "#ffe3e0",
-    icone: "M7 11V6.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V10m0 0V5.5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.6a7 7 0 0 1-5.6-2.8L3.6 15a1.6 1.6 0 0 1 2.5-2l.9 1",
+    titulo: "Auxilia na regulação sensorial",
+    cor: "#cfe3fb",
+    tinta: "#2f7fe0",
+    icone: [
+      "M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z",
+      "M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z",
+      "M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4M12 5v13",
+    ],
   },
   {
-    titulo: "Mais calma nas esperas",
-    texto: "Na fila, no carro, na sala de espera ou na escola: texturas conhecidas ajudam a passar o tempo com mais tranquilidade.",
-    cor: "#fff1c9",
-    icone: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
+    titulo: "Ajuda a acalmar nas esperas",
+    cor: "#fbd3e6",
+    tinta: "#d63b82",
+    icone: ["M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"],
   },
   {
-    titulo: "Apoio para o foco",
-    texto: "Mexer nas fitas enquanto escuta ou faz uma tarefa pode ajudar algumas crianças a manter a atenção.",
-    cor: "#ddf3dd",
-    icone: "M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1M21 3l-9 9",
+    titulo: "Traz conforto e bem-estar",
+    cor: "#d8f0c8",
+    tinta: "#3f9a3a",
+    icone: ["M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", "M8 14s1.5 2 4 2 4-2 4-2", "M9 9h.01M15 9h.01"],
   },
   {
-    titulo: "Conforto no toque",
-    texto: "Pelúcia macia, fitas lisas e tecidos diferentes, escolhidos para serem agradáveis de tocar.",
-    cor: "#e7e0fa",
-    icone: "M12 21s-7.5-4.6-9.6-9.2C1 8.6 2.8 5 6.3 5c2 0 3.3 1.1 4 2.4h3.4C14.4 6.1 15.7 5 17.7 5 21.2 5 23 8.6 21.6 11.8 19.5 16.4 12 21 12 21z",
+    titulo: "Estimula o foco e a concentração",
+    cor: "#fff0c2",
+    tinta: "#1f2a56",
+    peca: true,
+    icone: [],
   },
 ];
 
-const texturas = [
-  { nome: "Pelúcia macia", detalhe: "tipo carneirinho, gostosa de apertar", cor: "#f4ecdf" },
-  { nome: "Fitinhas coloridas", detalhe: "de cetim e gorgorão, para puxar e enrolar", cor: "#ffe3e0" },
-  { nome: "Sianinha em ondas", detalhe: "para sentir o vai e vem com os dedos", cor: "#fff1c9" },
-  { nome: "Rendinha", detalhe: "com relevo de crochê", cor: "#ddf3dd" },
-  { nome: "Cordões", detalhe: "trançados e torcidos, lisos e ásperos", cor: "#e3edfc" },
-  { nome: "Cachinhos de feltro", detalhe: "para enrolar e desenrolar", cor: "#e7e0fa" },
-  { nome: "Abinhas de fita", detalhe: "para abrir, fechar e esconder os dedos", cor: "#ffe3e0" },
-  { nome: "Jeans e tecidos lisos", detalhe: "para variar entre áspero e liso", cor: "#e3edfc" },
+// Os selos de baixo do cartaz
+const selos = [
+  { titulo: "Feito com amor", icone: ["M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"] },
+  {
+    titulo: "Qualidade em cada detalhe",
+    icone: [
+      "M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z",
+      "m9 12 2 2 4-4",
+    ],
+  },
+  {
+    titulo: "Ótima opção de presente",
+    icone: ["M3 8h18v4H3zM12 8v13", "M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7", "M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"],
+  },
 ];
+
+// A grade de modelos (recortes da imagem da marca) e as texturas possíveis. Cada pulseira combina algumas delas.
+const modelos = [
+  { foto: "modelo-fitas-pelucia", nome: "Fitas e Pelúcia" },
+  { foto: "modelo-ziper-botoes", nome: "Zíper e Botões" },
+  { foto: "modelo-toalha-pompons", nome: "Toalha e Pompons" },
+  { foto: "modelo-metalizados-argolas", nome: "Tecidos Metalizados e Argolas" },
+  { foto: "modelo-trancas-feltro", nome: "Tranças e Feltro" },
+  { foto: "modelo-silicone", nome: "Silicone e Texturas" },
+  { foto: "modelo-cotele-sherpa", nome: "Veludo Cotelê e Sherpa" },
+  { foto: "modelo-tela-argolas", nome: "Tela e Argolas" },
+  { foto: "modelo-nos-fitas", nome: "Nós e Fitas" },
+];
+const texturas = [
+  ["Pelúcia", "#1ea7e1"], ["Toalha", "#f6c22c"], ["Veludo", "#f3a31f"], ["Cotelê", "#e64b97"], ["Jeans", "#1ea7e1"],
+  ["Tricô", "#7b4fc9"], ["Fitas", "#e5483b"], ["Botões", "#f4a3b8"], ["Zíper", "#9b59d0"], ["Pompons", "#f3901f"],
+  ["Argolas", "#1f5fc0"], ["Silicone", "#1ea7e1"], ["Tranças", "#d9c86a"], ["Tecidos metalizados", "#f3901f"], ["Nós", "#f08cb0"],
+] as const;
+const circulos = ["modelo-ziper-botoes", "modelo-trancas-feltro", "modelo-fitas-pelucia"];
 
 const passos = [
   { titulo: "Prenda no pulso", texto: "O fechamento é de velcro: ajuste no pulso ou no braço, do jeito que ficar confortável." },
@@ -111,7 +146,9 @@ const duvidas = [
   },
   {
     pergunta: "Todas as pulseiras são iguais?",
-    resposta: "São feitas à mão, então as cores e a posição das texturas podem mudar um pouco de uma pulseira para outra.",
+    resposta:
+      "Não: cada uma é feita à mão e combina algumas das texturas da lista, então cores, enfeites e texturas mudam de uma " +
+      "pulseira para outra. As fotos da página são ilustrativas. Quer um modelo parecido com algum deles? Fale com a gente no WhatsApp.",
   },
   {
     pergunta: "Como pago?",
@@ -152,31 +189,41 @@ const duvidas = [
     : undefined}
 >
   <Fragment slot="head">
-    <link rel="preload" as="image" href={FOTO_1} />
+    <link rel="preload" as="image" href={FOTO_PULSO} />
     {gtmId && <script type={tipoScript} set:html={gtm} />}
     {metaPixelId && <script type={tipoScript} set:html={pixel} />}
   </Fragment>
 
-  <!-- ───────── Abertura ───────── -->
-  <section class="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-8 pb-14 md:grid-cols-[1.1fr_1fr] md:pt-14">
+  <!-- ───────── Abertura (no desenho do cartaz da marca) ───────── -->
+  <section class="relative isolate mx-auto grid max-w-6xl items-center gap-10 px-4 pt-8 pb-12 md:grid-cols-[1fr_1.05fr] md:pt-12">
+    <!-- as peças de quebra-cabeça soltas -->
+    <Peca cor="#2f7fe0" class="pointer-events-none absolute -top-2 right-2 -z-10 w-16 rotate-12 opacity-90 md:w-24" />
+    <Peca cor="#f6c22c" class="pointer-events-none absolute top-[30%] -left-8 -z-10 w-14 -rotate-12 opacity-90 md:-left-20 md:w-20" />
+    <Peca cor="#e5483b" class="pointer-events-none absolute right-[46%] bottom-0 -z-10 hidden w-14 rotate-45 opacity-80 md:block" />
     <div class="grid content-start gap-5">
-      <p class="justify-self-start rounded-full bg-[#e7e0fa] px-4 py-1.5 text-sm font-bold text-[#4b3a8f]">
-        Feita à mão · para crianças com TEA
+      <div class="grid gap-1">
+        <p class="flex items-center gap-2 font-marca text-5xl leading-tight md:text-6xl">
+          {c.LOJA_NOME}<Simbolo class="h-12 md:h-14" />
+        </p>
+        <p class="flex items-center gap-2 text-base font-bold text-tinta-2 md:text-lg">
+          Acessórios que acolhem e estimulam <span class="text-[#e5483b]" aria-hidden="true">♡</span>
+        </p>
+      </div>
+      <p class="justify-self-start rounded-full border-2 border-dashed border-[#b9a8ec] bg-[#e7e0fa] px-6 py-2 font-display text-2xl font-semibold text-tinta md:text-3xl">
+        {nomeProduto}
       </p>
-      <h1 class="font-display text-4xl leading-[1.08] font-semibold md:text-6xl">
-        Texturas para tocar, sentir e <span class="text-laranja">se acalmar</span>.
+      <h1 class="text-lg leading-relaxed font-semibold text-tinta-2 md:text-xl">
+        Feita com tecidos e texturas variadas para ajudar na autorregulação sensorial de crianças com{" "}
+        <b class="font-display text-2xl font-semibold tracking-wide"><span class="text-[#e5483b]">T</span><span class="text-[#f3901f]">E</span><span class="text-[#46ad4e]">A</span></b>.
+        <span class="text-[#e5483b]" aria-hidden="true">♡</span>
       </h1>
-      <p class="max-w-xl text-lg leading-relaxed text-tinta-2">
-        A {nomeProduto} fica presa no pulso com velcro e reúne fitas, pelúcia, cordões e tecidos diferentes para a criança
-        explorar com as mãos, onde estiver.
-      </p>
       {
         p && menor > 0 && (
-          <p class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span class="text-sm font-semibold text-suave">a partir de</span>
-            <span class="font-display text-4xl font-semibold">{reais(menor)}</span>
+          <p class="grid justify-self-start rounded-3xl border-2 border-dashed border-[#f0c94a] bg-[#fff1c9] px-6 py-3">
+            <span class="text-sm font-bold text-tinta-2">Valor a partir de</span>
+            <span class="font-display text-5xl font-semibold text-tinta">{reais(menor)}</span>
             {maiorOferta && maiorOferta.kits > 1 && (
-              <span class="text-sm text-tinta-2">
+              <span class="text-sm font-semibold text-tinta-2">
                 ou {reais(porUnidadeNaMaior)} cada, levando {maiorOferta.kits}
               </span>
             )}
@@ -185,88 +232,123 @@ const duvidas = [
       }
       <div class="flex flex-wrap items-center gap-3">
         <a href="#ofertas" class="btn-laranja px-7 py-4 text-base">Quero a pulseira</a>
-        <a href="#texturas" class="rounded-full border border-linha-2 bg-cartao px-6 py-4 text-base font-bold hover:border-laranja">
-          Ver as texturas
+        <a href="#modelos" class="rounded-full border border-linha-2 bg-cartao px-6 py-4 text-base font-bold hover:border-laranja">
+          Ver os modelos
         </a>
       </div>
-      <ul class="mt-1 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-tinta-2">
-        <li class="flex items-center gap-1.5"><span class="text-aco" aria-hidden="true">♥</span> Feita à mão</li>
-        <li class="flex items-center gap-1.5"><span class="text-aco" aria-hidden="true">♥</span> Entrega pela Loggi</li>
-        <li class="flex items-center gap-1.5"><span class="text-aco" aria-hidden="true">♥</span> Pix ou cartão</li>
-        <li class="flex items-center gap-1.5"><span class="text-aco" aria-hidden="true">♥</span> Compra segura</li>
-      </ul>
     </div>
-    <div class="relative mx-auto w-full max-w-md">
-      <div class="absolute -inset-4 -z-10 rotate-3 rounded-[40px] bg-[#fff1c9]" aria-hidden="true"></div>
-      <div class="absolute -inset-4 -z-10 -rotate-2 rounded-[40px] bg-[#e3edfc]/70" aria-hidden="true"></div>
+
+    <div class="relative mx-auto w-full max-w-xl">
+      <!-- o recado em forma de peça amarela, como no cartaz -->
+      <p
+        class="absolute -top-5 -left-3 z-10 grid w-36 -rotate-6 place-items-center rounded-[28px] bg-[#f9d65c] px-3 py-4 text-center font-display text-lg leading-tight font-semibold text-tinta shadow-[0_14px_30px_-16px_rgb(31_42_86/0.5)] md:-left-8 md:w-44 md:text-xl"
+      >
+        Brincar, sentir, se acalmar! <span class="block text-2xl" aria-hidden="true">♡</span>
+      </p>
       <img
-        src={FOTO_1}
-        alt="Pulseira sensorial de tecido azul com pelúcia branca, fitas coloridas, sianinha, cordões e cachinhos de feltro"
-        width="899"
-        height="1599"
-        class="aspect-[4/5] w-full rounded-[32px] border-4 border-white object-cover shadow-[0_24px_60px_-28px_rgb(31_42_86/0.45)]"
+        src={FOTO_PULSO}
+        alt="Criança com uma pulseira sensorial no pulso, com estrela de feltro, botão, fitas coloridas e pelúcia azul"
+        width="940"
+        height="416"
+        class="aspect-[940/416] w-full rounded-[32px] border-4 border-white object-cover shadow-[0_24px_60px_-28px_rgb(31_42_86/0.45)]"
         fetchpriority="high"
       />
-    </div>
-  </section>
-
-  <!-- ───────── Para que serve ───────── -->
-  <section class="bg-cartao/70 py-14" aria-labelledby="para-que">
-    <div class="mx-auto max-w-6xl px-4">
-      <h2 id="para-que" class="font-display text-3xl font-semibold md:text-4xl">Um apoio para o dia a dia</h2>
-      <p class="mt-2 max-w-2xl text-tinta-2">
-        Para muitas crianças com TEA, sentir texturas com as mãos ajuda na autorregulação sensorial: o corpo encontra o
-        estímulo de que precisa, de um jeito seguro.
-      </p>
-      <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul class="-mt-6 flex justify-center gap-3 sm:gap-5">
         {
-          beneficios.map((b) => (
-            <article class="grid content-start gap-3 rounded-3xl border border-linha bg-cartao p-5">
-              <span class="grid size-12 place-items-center rounded-2xl" style={`background:${b.cor}`}>
-                <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d={b.icone} />
-                </svg>
-              </span>
-              <h3 class="font-display text-xl font-semibold">{b.titulo}</h3>
-              <p class="text-tinta-2">{b.texto}</p>
-            </article>
-          ))
-        }
-      </div>
-      <p class="mt-6 max-w-3xl text-sm text-suave">
-        Cada criança é única. A pulseira é um apoio e não substitui o acompanhamento com terapeutas e médicos.
-      </p>
-    </div>
-  </section>
-
-  <!-- ───────── As texturas ───────── -->
-  <section id="texturas" class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:grid-cols-[1fr_1.2fr]" aria-labelledby="texturas-titulo">
-    <img
-      src={FOTO_2}
-      alt="Duas pulseiras sensoriais lado a lado, com texturas e fitas em posições diferentes"
-      width="899"
-      height="1599"
-      loading="lazy"
-      class="mx-auto aspect-[4/5] w-full max-w-sm rounded-[32px] border-4 border-white object-cover shadow-[0_24px_60px_-28px_rgb(31_42_86/0.45)]"
-    />
-    <div>
-      <h2 id="texturas-titulo" class="font-display text-3xl font-semibold md:text-4xl">Um mundo de texturas no pulso</h2>
-      <p class="mt-2 text-tinta-2">Cada pedacinho foi escolhido para um jeito diferente de tocar:</p>
-      <ul class="mt-6 grid gap-3 sm:grid-cols-2">
-        {
-          texturas.map((t) => (
-            <li class="flex items-start gap-3 rounded-2xl border border-linha bg-cartao p-3">
-              <span class="mt-1 size-4 shrink-0 rounded-full" style={`background:${t.cor}; box-shadow: inset 0 0 0 2px rgb(31 42 86 / 0.12)`} aria-hidden="true"></span>
-              <span>
-                <span class="block font-bold">{t.nome}</span>
-                <span class="text-sm text-tinta-2">{t.detalhe}</span>
-              </span>
+          circulos.map((foto) => (
+            <li class="size-24 overflow-hidden rounded-full border-4 border-white bg-cartao shadow-[0_14px_30px_-16px_rgb(31_42_86/0.5)] sm:size-32">
+              <img src={`${IMG}/${foto}.webp`} alt="" width="344" height="216" class="size-full object-cover" loading="lazy" />
             </li>
           ))
         }
       </ul>
-      <p class="mt-4 text-sm text-suave">Feitas à mão: as cores e a posição das texturas podem mudar um pouco de uma pulseira para outra.</p>
     </div>
+  </section>
+
+  <!-- ───────── Os cartões do cartaz ───────── -->
+  <section class="mx-auto max-w-6xl px-4 pb-12" aria-label="Por que a pulseira">
+    <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        beneficios.map((b) => (
+          <li class="flex items-center gap-3 rounded-full border border-linha bg-cartao py-2 pr-5 pl-2 shadow-[0_10px_24px_-20px_rgb(31_42_86/0.5)]">
+            <span class="grid size-14 shrink-0 place-items-center rounded-full" style={`background:${b.cor};color:${b.tinta}`}>
+              {b.peca ? (
+                <Peca cor="currentColor" class="size-9" />
+              ) : (
+                <svg viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  {b.icone.map((d) => <path d={d} />)}
+                </svg>
+              )}
+            </span>
+            <span class="font-bold leading-snug">{b.titulo}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-4 text-sm text-suave">
+      Cada criança é única. A pulseira é um apoio do dia a dia e não substitui o acompanhamento com terapeutas e médicos.
+    </p>
+  </section>
+
+  <!-- ───────── Os selos ───────── -->
+  <section class="border-y border-linha bg-cartao/70" aria-label="Nossos cuidados">
+    <ul class="mx-auto grid max-w-4xl gap-4 px-4 py-6 sm:grid-cols-3 sm:divide-x sm:divide-linha-2">
+      {
+        selos.map((s) => (
+          <li class="flex items-center justify-center gap-3">
+            <svg viewBox="0 0 24 24" class="size-9 shrink-0 text-tinta" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              {s.icone.map((d) => <path d={d} />)}
+            </svg>
+            <span class="font-semibold leading-tight">{s.titulo}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- ───────── Os modelos e as texturas ───────── -->
+  <section id="modelos" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-16" aria-labelledby="modelos-titulo">
+    <h2 id="modelos-titulo" class="font-display text-3xl font-semibold md:text-4xl">Pulseira Sensorial Tátil para crianças com TEA</h2>
+    <p class="mt-2 max-w-2xl text-tinta-2">Estimula os sentidos, ajuda na autorregulação e traz conforto. Veja alguns modelos:</p>
+    <div class="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_15rem]">
+      <ul class="grid grid-cols-2 gap-3 md:grid-cols-3">
+        {
+          modelos.map((m, i) => (
+            <li
+              class:list={[
+                "relative overflow-hidden rounded-3xl border-4 border-white bg-cartao shadow-[0_14px_30px_-22px_rgb(31_42_86/0.5)]",
+                i === 8 && "max-md:hidden", // no celular são 2 por linha: o 9º ficaria sozinho
+              ]}
+            >
+              <img src={`${IMG}/${m.foto}.webp`} alt={`Pulseira sensorial: ${m.nome}`} width="344" height="216" loading="lazy" class="aspect-[4/3] w-full object-cover" />
+              <span class="absolute inset-x-1.5 bottom-1.5 rounded-full bg-[#fdf3e7]/95 px-2 py-0.5 text-center text-[11px] leading-tight font-bold text-tinta sm:inset-x-2 sm:bottom-2 sm:px-3 sm:py-1 sm:text-sm">{m.nome}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+        <div class="rounded-3xl border border-[#cfe0f7] bg-[#eaf2fd] p-5">
+          <h3 class="font-display text-2xl font-semibold">Opções de texturas:</h3>
+          <ul class="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 lg:grid-cols-1">
+            {
+              texturas.map(([nome, cor]) => (
+                <li class="flex items-center gap-2 font-semibold">
+                  <span class="grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-black text-white" style={`background:${cor}`} aria-hidden="true">✓</span>
+                  {nome}
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <p class="rounded-3xl bg-[#fde0ec] p-5 text-center font-display text-xl leading-snug font-semibold">
+          Uma pulseira com muitas possibilidades para explorar! <span class="block text-2xl text-[#d63b82]" aria-hidden="true">♡</span>
+        </p>
+      </div>
+    </div>
+    <p class="mt-4 text-sm text-suave">
+      Imagens ilustrativas. Cada pulseira é feita à mão e combina algumas dessas texturas: cores e enfeites mudam de uma para
+      outra. Quer um modelo parecido com algum deles? <a href={duvida} target="_blank" rel="noreferrer" class="font-bold text-laranja-2 underline">Fale com a gente no WhatsApp</a>.
+    </p>
   </section>
 
   <!-- ───────── Como usar ───────── -->
@@ -389,6 +471,16 @@ const duvidas = [
     <p class="mt-6 text-tinta-2">
       Não achou sua resposta? <a href={duvida} target="_blank" rel="noreferrer" class="font-bold text-laranja-2 underline">Fale com a gente no WhatsApp</a>.
     </p>
+  </section>
+
+  <!-- ───────── Fecho (a faixa azul-marinho do cartaz) ───────── -->
+  <section class="mx-auto max-w-6xl px-4 pb-16" aria-label={c.LOJA_NOME}>
+    <div class="relative flex flex-wrap items-center justify-center gap-x-6 gap-y-2 overflow-hidden rounded-[40px] bg-[#1f2a56] px-6 py-8 text-center text-white">
+      <Peca cor="#2f7fe0" class="pointer-events-none absolute -bottom-6 -left-6 w-24 rotate-12 opacity-60" />
+      <Peca cor="#f6c22c" class="pointer-events-none absolute -top-6 -right-4 w-20 -rotate-12 opacity-60" />
+      <p class="flex items-center gap-2 font-marca text-5xl leading-tight">{c.LOJA_NOME}<Simbolo class="h-12" /></p>
+      <p class="font-marca text-2xl leading-snug md:text-3xl">Porque cada criança merece se sentir bem! <span aria-hidden="true">♡</span></p>
+    </div>
   </section>
 
   <a

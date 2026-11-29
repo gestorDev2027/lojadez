@@ -1,0 +1,12 @@
+---
+// Uma peça de quebra-cabeça solta, de enfeite (o símbolo da conscientização do autismo, o mesmo do coração da marca).
+type Props = { cor: string; class?: string; style?: string };
+const { cor, class: classe = "", style } = Astro.props;
+---
+
+<svg viewBox="0 0 100 100" class={classe} style={style} aria-hidden="true">
+  <path
+    fill={cor}
+    d="M22 22L42.72 22C46.08 19.2 37.68 8.56 50 8.56C62.32 8.56 53.92 19.2 57.28 22L78 22L78 42.72C80.8 46.08 91.44 37.68 91.44 50C91.44 62.32 80.8 53.92 78 57.28L78 78L57.28 78C53.92 75.2 62.32 64.56 50 64.56C37.68 64.56 46.08 75.2 42.72 78L22 78L22 57.28C19.2 53.92 8.56 62.32 8.56 50C8.56 37.68 19.2 46.08 22 42.72L22 22Z"
+  ></path>
+</svg>

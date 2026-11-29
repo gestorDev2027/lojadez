@@ -64,33 +64,18 @@ export function App() {
   );
 }
 
-// O símbolo da Rafah: um coração com as cores do arco-íris (o mesmo de components/Simbolo.astro e do favicon).
-// Provisório: troca pelo SVG oficial da marca quando chegar.
+// O símbolo da Rafah: o coração de quebra-cabeça (public/assets/img/rafah-coracao.svg, o mesmo de
+// components/Simbolo.astro e do favicon).
 export function Simbolo({ className = "h-6" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 22" className={className} aria-hidden>
-      <defs>
-        <linearGradient id="rafah-arco" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ef5b5b" />
-          <stop offset=".3" stopColor="#f7b733" />
-          <stop offset=".55" stopColor="#5cb85c" />
-          <stop offset=".8" stopColor="#3b82e6" />
-          <stop offset="1" stopColor="#8b6fd6" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M12 21.2 10.6 20C5.4 15.3 2 12.2 2 8.4 2 5.3 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.3 22 8.4c0 3.8-3.4 6.9-8.6 11.6z"
-        fill="url(#rafah-arco)"
-      />
-    </svg>
-  );
+  return <img src="/assets/img/rafah-coracao.svg" alt="" width={24} height={22} className={`w-auto ${className}`} />;
 }
 
+// O nome em letra cursiva azul-marinho e o coração logo depois, como no logo da marca.
 export function Marca({ nome }: { nome: string }) {
   return (
-    <span className="flex items-center gap-2">
-      <Simbolo className="h-7" />
-      <span className="font-marca text-[1.75rem] leading-none">{nome}</span>
+    <span className="flex items-center gap-1.5">
+      <span className="font-marca text-[1.75rem] leading-none text-tinta">{nome}</span>
+      <Simbolo className="h-8 -translate-y-0.5" />
     </span>
   );
 }

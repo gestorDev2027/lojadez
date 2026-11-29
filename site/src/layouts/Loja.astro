@@ -54,9 +54,9 @@ const empresa = [razaoSocial, cnpjFormatado && `CNPJ ${cnpjFormatado}`].filter(B
       <header class="sticky top-0 z-20 border-b border-linha bg-fundo/80 backdrop-blur" style="view-transition-name: cabecalho">
         <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <a href="/" aria-label={`Voltar para a página da ${nomeLoja}`}>
-            <span class="flex items-center gap-2">
-              <Simbolo class="h-7" />
-              <span class="font-marca text-[1.75rem] leading-none">{nomeLoja}</span>
+            <span class="flex items-center gap-1.5">
+              <span class="font-marca text-[1.75rem] leading-none text-tinta">{nomeLoja}</span>
+              <Simbolo class="h-8 -translate-y-0.5" />
             </span>
           </a>
           <div class="flex items-center gap-3">

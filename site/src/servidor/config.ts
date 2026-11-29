@@ -170,6 +170,8 @@ export function doAmbiente(chave: string): string | undefined {
   return amb(chave);
 }
 
+const NOMES_ANTIGOS = ["wolf & co", "wolf & co.", "wolf and co", "wolf&co"];
+
 /** Monta a configuração: o que veio do banco (`sobrepor`) vale sobre o ambiente, que vale sobre o padrão. */
 export function montar(sobrepor: Record<string, string | null | undefined> = {}) {
   const v = (chave: string): string => {
@@ -181,7 +183,8 @@ export function montar(sobrepor: Record<string, string | null | undefined> = {})
   const loggiAmbiente = v("LOGGI_AMBIENTE").toLowerCase();
   const infinitepayAmbiente = v("INFINITEPAY_AMBIENTE").toLowerCase();
   const cfg = {
-    LOJA_NOME: v("LOJA_NOME"),
+    // O banco ainda guarda o nome da loja antiga: ele não vale mais (fica o da Rafah até o vendedor salvar outro).
+    LOJA_NOME: NOMES_ANTIGOS.includes(v("LOJA_NOME").toLowerCase()) ? POR_CHAVE.LOJA_NOME.padrao : v("LOJA_NOME"),
     // Sem a barra no fim. A InfinitePay manda o cliente de volta para cá; o aviso de pagamento só vem com https.
     SITE_URL: (doAmbiente("SITE_URL") ?? "http://localhost:4321").replace(/\/+$/, ""),
     LOJA_WHATSAPP: digitos(v("LOJA_WHATSAPP")),
