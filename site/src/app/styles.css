@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
-/* A marca Wolf & Co (manual de 15/11/2026): Carbon Black #0B0B0B (fundo), Matte Surface #141414 (cartões),
-   borda #262626, Blade Orange #FF5A00 (compra, preço, selos) e Crisp White. Títulos em Bebas Neue (Oswald de reserva),
-   texto em Inter. */
+/* O tema escuro (o da antiga Wolf & Co, que hoje fica só no painel do vendedor): fundo #0B0B0B, cartões #141414, borda
+   #262626, laranja #FF5A00 (compra, preço, selos) e branco. Títulos em Bebas Neue, texto em Inter. As páginas do cliente
+   usam o tema da Rafah (.tema-rafah, logo abaixo), com os mesmos nomes de cor. */
 @theme {
   --color-fundo: #0b0b0b;
   --color-fundo-2: #101010;
@@ -21,6 +21,46 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Bebas Neue", "Oswald", "Arial Narrow", Impact, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --font-marca: "Pacifico", "Brush Script MT", cursive; /* só o nome da marca, no cabeçalho */
+}
+
+/* O tema da Rafah (28/11/2026), nas páginas do cliente (<html class="tema-rafah">): claro e calmo, pensado para famílias de
+   crianças com TEA. Creme de fundo, azul-marinho no texto, azul na compra (com texto branco: contraste AA), lilás nos
+   detalhes de confiança e o arco-íris só no símbolo. Títulos em Fredoka, texto em Nunito, sem brilho piscando nos botões.
+   O painel do vendedor continua com o tema escuro (os mesmos nomes de cor, outros valores). */
+.tema-rafah {
+  --color-fundo: #fff8f0;
+  --color-fundo-2: #fff1e4;
+  --color-cartao: #ffffff;
+  --color-tinta: #1f2a56;
+  --color-tinta-2: #3f4a75;
+  --color-suave: #6c7397;
+  --color-linha: #ece3f3;
+  --color-linha-2: #dcd0ea;
+  --color-laranja: #2f6fe4;
+  --color-laranja-2: #2459c4;
+  --color-laranja-3: #1c47a0;
+  --color-aco: #7b62c9;
+  --color-ok: #23904f;
+  --color-alerta: #c2412f;
+  --font-sans: "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fredoka", "Nunito", ui-rounded, sans-serif;
+  --font-mono: "Nunito", ui-sans-serif, system-ui, sans-serif;
+  color-scheme: light;
+}
+
+.tema-rafah .font-display {
+  font-synthesis: weight;
+  letter-spacing: 0;
+}
+
+/* Os títulos do checkout vieram do tema escuro em caixa alta: na Rafah, em caixa normal (mais calmo de ler). */
+.tema-rafah .font-display.uppercase {
+  text-transform: none;
+}
+
+.tema-rafah .font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 /* A Bebas Neue tem um peso só: sem negrito falso nos títulos. */
@@ -133,6 +173,45 @@ body {
   background:
     radial-gradient(1200px 500px at 85% -10%, rgb(255 90 0 / 0.14), transparent 60%),
     radial-gradient(800px 400px at -10% 110%, rgb(255 90 0 / 0.08), transparent 60%);
+}
+
+/* ───────── Rafah: os ajustes do que o tema escuro desenhava com cor fixa ───────── */
+
+.tema-rafah ::selection {
+  background: #ffd25c;
+  color: var(--color-tinta);
+}
+
+.tema-rafah .campo {
+  background: #ffffff;
+}
+
+.tema-rafah .campo:focus {
+  background: rgb(47 111 228 / 0.04);
+}
+
+.tema-rafah .btn-laranja {
+  text-transform: none;
+  letter-spacing: 0;
+  color: #ffffff;
+  background: linear-gradient(180deg, var(--color-laranja), var(--color-laranja-2));
+  box-shadow: 0 10px 24px -10px rgb(47 111 228 / 0.7);
+}
+
+.tema-rafah .btn-laranja:hover:not(:disabled) {
+  box-shadow: 0 14px 30px -10px rgb(47 111 228 / 0.85);
+}
+
+/* Sem o brilho correndo no botão: estímulo visual a menos para quem tem sensibilidade sensorial. */
+.tema-rafah .btn-laranja::before {
+  display: none;
+}
+
+.tema-rafah .grao {
+  background:
+    radial-gradient(900px 420px at 90% -10%, rgb(139 111 214 / 0.12), transparent 60%),
+    radial-gradient(700px 380px at -10% 30%, rgb(255 210 92 / 0.14), transparent 60%),
+    radial-gradient(800px 400px at 50% 115%, rgb(92 184 92 / 0.09), transparent 60%);
 }
 
 /* Comprovante de repasse: na impressão, só ele aparece */

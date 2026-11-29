@@ -414,7 +414,7 @@ function EditorProduto({
               <Campo rotulo="Plural" dica="ex.: potes, frascos">
                 <input className="campo" required value={f.unidade_plural} onChange={(e) => mudar("unidade_plural", e.target.value)} />
               </Campo>
-              <Campo rotulo="SKU" dica="Vazio: a loja gera (ex.: WLF-CAB-POMA-001).">
+              <Campo rotulo="SKU" dica="Vazio: a loja gera (ex.: RFH-PUL-SENS-001).">
                 <span className="flex gap-2">
                   <input className="campo min-w-0 flex-1 font-mono uppercase" maxLength={60} value={f.sku} placeholder="automático" onChange={(e) => mudar("sku", e.target.value.toUpperCase())} />
                   <button

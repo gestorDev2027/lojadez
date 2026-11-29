@@ -5,7 +5,8 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { APIContext } from "astro";
 import { entrar, esquecerTentativas, type Papel } from "../src/servidor/acesso";
-import { agora, banco, usarBanco, type Banco } from "../src/servidor/banco";
+import { agora, banco, gravarAjustes, usarBanco, type Banco } from "../src/servidor/banco";
+import { limparCache as limparCatalogo } from "../src/servidor/catalogo";
 import { usarIdentidade, type Conferencia, type Identidade, type TipoLink } from "../src/servidor/identidade";
 
 const ESQUEMA = readFileSync(new URL("../banco/esquema.sql", import.meta.url), "utf8");
@@ -23,17 +24,20 @@ function adaptar(db: PGlite | Transaction): Banco {
   };
 }
 
-export async function bancoNovo(): Promise<PGlite> {
+export async function bancoNovo(opcoes: { kitDesligado?: boolean } = {}): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(ESQUEMA);
   usarBanco(adaptar(db));
+  // O kit de lâminas saiu de venda na Rafah (kit_ativo desligado por padrão); os testes de compra dele ligam de volta.
+  // `kitDesligado: true` testa a loja como ela está hoje.
+  if (!opcoes.kitDesligado) await gravarAjustes({ kit_ativo: true });
+  limparCatalogo();
   identidadeDeTeste = new IdentidadeFalsa();
   usarIdentidade(identidadeDeTeste);
   esquecerTentativas();
   return db;
 }
 
-export const CODIGO_DO_APP = "123456";
 export const SENHA_DE_TESTE = "senha-de-teste-123";
 
 interface ContaFalsa {
@@ -66,19 +70,9 @@ export class IdentidadeFalsa implements Identidade {
       usuarioId: c.id,
       email: c.email,
       fatores: async () => c.fatores.map((f) => ({ ...f })),
-      cadastrarApp: async () => {
-        c.fatores = c.fatores.filter((f) => f.verificado);
-        const f = { id: randomUUID(), verificado: false };
-        c.fatores.push(f);
-        return { fatorId: f.id, qr: "data:image/svg+xml;utf8,<svg/>", segredo: "SEGREDODOAPP" };
-      },
-      conferirCodigo: async (id, codigo) => {
-        const f = c.fatores.find((x) => x.id === id);
-        if (!f || codigo !== CODIGO_DO_APP) return false;
-        f.verificado = true;
-        return true;
-      },
+      // Como o Supabase: com um app cadastrado, a sessão só de senha não troca a senha (insufficient_aal).
       trocarSenha: async (nova) => {
+        if (c.fatores.some((f) => f.verificado)) throw new Error("insufficient_aal");
         c.senha = nova;
       },
       encerrar: async () => undefined,
@@ -111,6 +105,15 @@ export class IdentidadeFalsa implements Identidade {
     return this.conta(email, senha).id;
   }
 
+  async novaConta(email: string, senha: string) {
+    return this.contas.has(email) ? null : this.conta(email, senha).id;
+  }
+
+  /** Uma conta do tempo em que o painel pedia o código: com um app autenticador cadastrado. */
+  cadastrarAppAntigo(email: string) {
+    this.contas.get(email)!.fatores.push({ id: randomUUID(), verificado: true });
+  }
+
   async apagarConta(usuarioId: string) {
     for (const [email, c] of this.contas) if (c.id === usuarioId) this.contas.delete(email);
   }
@@ -122,7 +125,7 @@ export class IdentidadeFalsa implements Identidade {
 
 export let identidadeDeTeste = new IdentidadeFalsa();
 
-/** Cria o acesso (e a conta, com SENHA_DE_TESTE), cadastra o app e entra. Devolve o token da sessão. */
+/** Cria o acesso (e a conta, com SENHA_DE_TESTE) e entra. Devolve o token da sessão. */
 export async function entrarComo(email: string, papel: Papel = "dono", permissoes: string[] = []): Promise<string> {
   await identidadeDeTeste.criarConta(email, SENHA_DE_TESTE);
   const quando = agora();
@@ -131,11 +134,7 @@ export async function entrarComo(email: string, papel: Papel = "dono", permissoe
      on conflict (email) do update set papel = $2, permissoes = $3`,
     [email, papel, permissoes, quando],
   );
-  const passo = await entrar(email, SENHA_DE_TESTE);
-  const fator = passo.etapa === "cadastrar_app" ? passo.fator_id : "";
-  const pronto = await entrar(email, SENHA_DE_TESTE, CODIGO_DO_APP, fator);
-  if (pronto.etapa !== "pronto") throw new Error("não entrou");
-  return pronto.token;
+  return (await entrar(email, SENHA_DE_TESTE)).token;
 }
 
 /** Uma chamada a uma rota da API, como o Astro faria. */

@@ -3,7 +3,7 @@ import { chamar, vitrineDoProduto, type Loja, type ProdutoPublico } from "../api
 import { PaginaCheckout } from "./Checkout";
 
 // O checkout de um produto do catálogo (/checkout?produto=<slug>). A vitrine (/produtos) e a página de cada produto
-// (/p/<slug>) são páginas Astro (src/pages); o kit de lâminas tem a landing page própria (/).
+// (/p/<slug>) são páginas Astro (src/pages); a página inicial (/) mostra o produto principal da loja.
 
 function useProduto(slug: string) {
   const [produto, setProduto] = useState<ProdutoPublico | null>(null);

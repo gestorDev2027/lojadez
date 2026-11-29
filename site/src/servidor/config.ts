@@ -53,15 +53,15 @@ export const GRUPOS: Record<string, string> = {
 };
 
 export const CAMPOS: Campo[] = [
-  campo("LOJA_NOME", "Nome da loja", "loja", "texto", "Wolf & Co"),
+  campo("LOJA_NOME", "Nome da loja", "loja", "texto", "Rafah"),
   campo("LOJA_WHATSAPP", "WhatsApp", "loja", "digitos", "5511970364501", "Com 55 e o DDD, só números.", { tamanhos: [12, 13] }),
   campo("LOJA_PROMO_ATE", "Fim da promoção", "loja", "data", "2026-11-30T23:59:59-03:00",
     "Contagem regressiva da página. Vazio: não aparece. Use só uma data real."),
   campo("EMPRESA_RAZAO_SOCIAL", "Razão social", "loja"),
   campo("EMPRESA_CNPJ", "CNPJ", "loja", "digitos", "", "", { tamanhos: [14] }),
   campo("EMPRESA_EMAIL", "E-mail de contato", "loja", "email"),
-  campo("SKU_PREFIXO", "Começo do SKU", "loja", "texto", "WLF",
-    "O SKU dos produtos novos é gerado assim: WLF-CAB-POMA-001 (começo, categoria, nome e número). De 2 a 6 letras."),
+  campo("SKU_PREFIXO", "Começo do SKU", "loja", "texto", "RFH",
+    "O SKU dos produtos novos é gerado assim: RFH-PUL-SENS-001 (começo, categoria, nome e número). De 2 a 6 letras."),
 
   campo("PRODUTO_NOME", "Nome do produto", "pacote", "texto", "Kit Barbeador 3 Lâminas"),
   campo("PRODUTO_PESO_G", "Peso de 1 kit embalado (g)", "pacote", "inteiro", "300", "", { minimo: 1, maximo: 30000 }),
@@ -170,6 +170,8 @@ export function doAmbiente(chave: string): string | undefined {
   return amb(chave);
 }
 
+const NOMES_ANTIGOS = ["wolf & co", "wolf & co.", "wolf and co", "wolf&co"];
+
 /** Monta a configuração: o que veio do banco (`sobrepor`) vale sobre o ambiente, que vale sobre o padrão. */
 export function montar(sobrepor: Record<string, string | null | undefined> = {}) {
   const v = (chave: string): string => {
@@ -181,12 +183,13 @@ export function montar(sobrepor: Record<string, string | null | undefined> = {})
   const loggiAmbiente = v("LOGGI_AMBIENTE").toLowerCase();
   const infinitepayAmbiente = v("INFINITEPAY_AMBIENTE").toLowerCase();
   const cfg = {
-    LOJA_NOME: v("LOJA_NOME"),
+    // O banco ainda guarda o nome da loja antiga: ele não vale mais (fica o da Rafah até o vendedor salvar outro).
+    LOJA_NOME: NOMES_ANTIGOS.includes(v("LOJA_NOME").toLowerCase()) ? POR_CHAVE.LOJA_NOME.padrao : v("LOJA_NOME"),
     // Sem a barra no fim. A InfinitePay manda o cliente de volta para cá; o aviso de pagamento só vem com https.
     SITE_URL: (doAmbiente("SITE_URL") ?? "http://localhost:4321").replace(/\/+$/, ""),
     LOJA_WHATSAPP: digitos(v("LOJA_WHATSAPP")),
     LOJA_PROMO_ATE: v("LOJA_PROMO_ATE"),
-    SKU_PREFIXO: v("SKU_PREFIXO").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) || "WLF",
+    SKU_PREFIXO: v("SKU_PREFIXO").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) || "RFH",
     EMPRESA: { razaoSocial: v("EMPRESA_RAZAO_SOCIAL"), cnpj: v("EMPRESA_CNPJ"), email: v("EMPRESA_EMAIL") },
     RASTREAMENTO: { metaPixelId: v("META_PIXEL_ID"), gtmId: v("GTM_ID"), segundoPlano: simNao(v("RASTREAMENTO_SEGUNDO_PLANO")) },
     PRODUTO: {

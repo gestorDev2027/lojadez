@@ -1,614 +1,539 @@
 ---
-// A landing page do kit de lâminas, montada no servidor: os preços, os refis e as ofertas vêm do banco na hora (sem o
-// antigo /lp-config.js). As animações continuam em public/assets/js/main.js, que lê window.LP_CONFIG.
+// A página inicial da Rafah (28/11/2026): a Pulseira Sensorial, o produto principal da loja (produtos.principal: o
+// primeiro em destaque). Os preços e as quantidades vêm do banco; o bloco de compra é a mesma Server Island da página do
+// produto (preço e estoque da hora). A roleta de cupons usa o sorteio do servidor (/api/roleta).
+//
+// Os textos falam com famílias de crianças com TEA: a pulseira é um apoio do dia a dia, nunca um tratamento (sem promessa
+// de saúde), e não há depoimentos inventados. O visual é calmo: sem contagem regressiva, sem brilho piscando, e a roleta
+// não gira para quem pediu menos movimento no aparelho.
+import Loja from "../layouts/Loja.astro";
+import Compra from "../components/produto/Compra.astro";
+import Ofertas from "../components/produto/Ofertas.astro";
+import Peca from "../components/Peca.astro";
 import Simbolo from "../components/Simbolo.astro";
-import * as catalogo from "../servidor/catalogo";
-import { emCache, fotoOtimizada } from "../servidor/cdn";
+import { reais } from "../app/api";
+import { emCache } from "../servidor/cdn";
 import { cfg } from "../servidor/config";
-import { configDaLanding, jsonNoHtml } from "../servidor/loja";
+import { principal, publico } from "../servidor/produtos";
 
-const [c, config, kit] = await Promise.all([cfg(), configDaLanding(), catalogo.produto()]);
-const nome = c.LOJA_NOME;
-const marca = nome.includes("&") ? [nome.split("&")[0].trim(), "& " + nome.split("&").slice(1).join("&").trim()] : [nome, ""];
-const menor = config.ofertas[0];
-const preco = menor ? menor.preco.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "";
-const titulo = `${kit.nome} · ${nome}`;
-// A roleta de cupons (servidor/roleta.ts): o maior prêmio vai no título da seção.
-const roleta = config.roleta;
-const maiorPremio = roleta.ativa ? Math.max(...roleta.valores) : 0;
-const descricao = `${kit.aparelhos} aparelho + ${kit.refis} refis de ${kit.laminas_por_refil} lâminas com fita lubrificante${preco ? `, a partir de ${preco}` : ""}. Lâmina nova todo santo dia.`;
+const c = await cfg();
+const produto = await principal();
+const p = produto ? await publico(produto) : null;
+const testes = c.LOGGI_AMBIENTE === "simulado" || c.INFINITEPAY_AMBIENTE === "simulado";
 const base = c.SITE_URL.startsWith("http") ? c.SITE_URL : Astro.url.origin;
-const foto = new URL(config.fotoKit, base).href;
 emCache(Astro.response.headers);
 
-// As fotos da página (fotoOtimizada: hoje, os endereços originais); a do og:image fica a original.
-const pagina = {
-  ...config,
-  fotoKit: fotoOtimizada(config.fotoKit, 1200),
-  produtos: config.produtos.map((p) => ({ ...p, foto: fotoOtimizada(p.foto, 640) })),
-};
-// O Meta Pixel e o GTM rodam fora da linha principal (Partytown), a não ser que o vendedor desligue.
-const { metaPixelId, gtmId, segundoPlano } = config.rastreamento;
-const emSegundoPlano = segundoPlano && Boolean(metaPixelId || gtmId);
+// As imagens da vitrine são as da marca (o cartaz e a grade de modelos, em /assets/img/rafah/). A foto do produto
+// cadastrada no painel aparece depois: na página do produto e no carrinho (checkout).
+const IMG = "/assets/img/rafah";
+const FOTO_PULSO = `${IMG}/rafah-pulso.webp`;
+const CARTAZ = `${IMG}/rafah-cartaz.jpg`; // para o link compartilhado (WhatsApp, Facebook) e o Google
+const fotoProduto = CARTAZ;
+
+const precos = p?.ofertas.map((o) => o.preco_centavos) ?? [];
+const menor = precos.length ? Math.min(...precos) : 0;
+const maiorOferta = p?.ofertas.at(-1);
+const porUnidadeNaMaior = maiorOferta ? Math.round(maiorOferta.preco_centavos / maiorOferta.kits) : 0;
+
+const nomeProduto = p?.nome ?? "Pulseira Sensorial";
+const titulo = `${nomeProduto} para crianças com TEA · ${c.LOJA_NOME}`;
+const descricao =
+  `Pulseira de tecido com texturas, fitas e cordões para mexer com as mãos. Feita à mão para apoiar a autorregulação ` +
+  `sensorial de crianças com TEA${menor ? `, a partir de ${reais(menor)}` : ""}.`;
+
+const roleta = c.ROLETA;
+const valoresRoleta = roleta.valores_centavos.map((v) => v / 100);
+const maiorPremio = roleta.ativa && valoresRoleta.length ? Math.max(...valoresRoleta) : 0;
+
+const whatsapp = (texto: string) => `https://wa.me/${c.LOJA_WHATSAPP}?text=${encodeURIComponent(texto)}`;
+const duvida = whatsapp(`Olá! Tenho uma dúvida sobre a ${nomeProduto}.`);
+
+// O Meta Pixel e o GTM: fora da linha principal (Partytown), a não ser que o vendedor desligue em Configurações.
+const { metaPixelId, gtmId, segundoPlano } = c.RASTREAMENTO;
+const tipoScript = segundoPlano ? "text/partytown" : "text/javascript";
 const pixel = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',${JSON.stringify(metaPixelId)});fbq('track','PageView');`;
 const gtm = `window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id='+encodeURIComponent(${JSON.stringify(gtmId)});document.head.appendChild(s);`;
+
+// Os cartões do cartaz da marca (ícone num círculo colorido + frase curta). Sem promessa de tratamento: "ajuda a
+// acalmar" no lugar de "reduz a ansiedade" (a Meta e o Código do Consumidor pedem cuidado com promessa de saúde).
+const beneficios = [
+  {
+    titulo: "Auxilia na regulação sensorial",
+    cor: "#cfe3fb",
+    tinta: "#2f7fe0",
+    icone: [
+      "M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z",
+      "M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z",
+      "M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4M12 5v13",
+    ],
+  },
+  {
+    titulo: "Ajuda a acalmar nas esperas",
+    cor: "#fbd3e6",
+    tinta: "#d63b82",
+    icone: ["M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"],
+  },
+  {
+    titulo: "Traz conforto e bem-estar",
+    cor: "#d8f0c8",
+    tinta: "#3f9a3a",
+    icone: ["M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", "M8 14s1.5 2 4 2 4-2 4-2", "M9 9h.01M15 9h.01"],
+  },
+  {
+    titulo: "Estimula o foco e a concentração",
+    cor: "#fff0c2",
+    tinta: "#1f2a56",
+    peca: true,
+    icone: [],
+  },
+];
+
+// Os selos de baixo do cartaz
+const selos = [
+  { titulo: "Feito com amor", icone: ["M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"] },
+  {
+    titulo: "Qualidade em cada detalhe",
+    icone: [
+      "M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z",
+      "m9 12 2 2 4-4",
+    ],
+  },
+  {
+    titulo: "Ótima opção de presente",
+    icone: ["M3 8h18v4H3zM12 8v13", "M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7", "M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"],
+  },
+];
+
+// A grade de modelos (recortes da imagem da marca) e as texturas possíveis. Cada pulseira combina algumas delas.
+const modelos = [
+  { foto: "modelo-fitas-pelucia", nome: "Fitas e Pelúcia" },
+  { foto: "modelo-ziper-botoes", nome: "Zíper e Botões" },
+  { foto: "modelo-toalha-pompons", nome: "Toalha e Pompons" },
+  { foto: "modelo-metalizados-argolas", nome: "Tecidos Metalizados e Argolas" },
+  { foto: "modelo-trancas-feltro", nome: "Tranças e Feltro" },
+  { foto: "modelo-silicone", nome: "Silicone e Texturas" },
+  { foto: "modelo-cotele-sherpa", nome: "Veludo Cotelê e Sherpa" },
+  { foto: "modelo-tela-argolas", nome: "Tela e Argolas" },
+  { foto: "modelo-nos-fitas", nome: "Nós e Fitas" },
+];
+const texturas = [
+  ["Pelúcia", "#1ea7e1"], ["Toalha", "#f6c22c"], ["Veludo", "#f3a31f"], ["Cotelê", "#e64b97"], ["Jeans", "#1ea7e1"],
+  ["Tricô", "#7b4fc9"], ["Fitas", "#e5483b"], ["Botões", "#f4a3b8"], ["Zíper", "#9b59d0"], ["Pompons", "#f3901f"],
+  ["Argolas", "#1f5fc0"], ["Silicone", "#1ea7e1"], ["Tranças", "#d9c86a"], ["Tecidos metalizados", "#f3901f"], ["Nós", "#f08cb0"],
+] as const;
+const circulos = ["modelo-ziper-botoes", "modelo-trancas-feltro", "modelo-fitas-pelucia"];
+
+const passos = [
+  { titulo: "Prenda no pulso", texto: "O fechamento é de velcro: ajuste no pulso ou no braço, do jeito que ficar confortável." },
+  { titulo: "Deixe a criança explorar", texto: "Em casa, na escola ou nos passeios, ela mexe nas texturas quando sentir vontade." },
+  { titulo: "Cuide junto", texto: "Use sempre com um adulto por perto e confira de vez em quando as fitas e as costuras." },
+];
+
+const duvidas = [
+  {
+    pergunta: "É só para crianças com autismo?",
+    resposta:
+      "Ela foi pensada para crianças com TEA, mas pode agradar a qualquer criança que goste de mexer as mãos ou tenha sensibilidade sensorial.",
+  },
+  {
+    pergunta: "A pulseira substitui a terapia?",
+    resposta:
+      "Não. Ela é um apoio do dia a dia. Cada criança é única: converse com a terapeuta ocupacional ou com quem acompanha a criança sobre o que funciona melhor para ela.",
+  },
+  {
+    pergunta: "Serve em qualquer pulso?",
+    resposta: "O fechamento de velcro deixa ajustar no pulso ou no antebraço. Ficou em dúvida sobre o tamanho? Chame a gente no WhatsApp.",
+  },
+  {
+    pergunta: "Todas as pulseiras são iguais?",
+    resposta:
+      "Não: cada uma é feita à mão e combina algumas das texturas da lista, então cores, enfeites e texturas mudam de uma " +
+      "pulseira para outra. As fotos da página são ilustrativas. Quer um modelo parecido com algum deles? Fale com a gente no WhatsApp.",
+  },
+  {
+    pergunta: "Como pago?",
+    resposta: "Por Pix ou cartão de crédito, na página segura de pagamento da InfinitePay.",
+  },
+  {
+    pergunta: "Como é a entrega?",
+    resposta: "Pela Loggi. No checkout, você digita o CEP e já vê o valor e o prazo do frete. Depois do envio, o rastreio aparece na página do seu pedido.",
+  },
+];
 ---
 
-<!doctype html>
-<html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{titulo}</title>
-  <meta name="description" content={descricao}>
-  <meta name="theme-color" content="#0b0b0b">
-  <link rel="canonical" href={new URL("/", base).href}>
-  <meta property="og:type" content="product">
-  <meta property="og:site_name" content={nome}>
-  <meta property="og:title" content={titulo}>
-  <meta property="og:description" content={descricao}>
-  <meta property="og:image" content={foto}>
-  <meta property="og:url" content={new URL("/", base).href}>
-  {menor && <meta property="product:price:amount" content={menor.preco.toFixed(2)}>}
-  {menor && <meta property="product:price:currency" content="BRL">}
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<Loja
+  titulo={titulo}
+  descricao={descricao}
+  imagem={fotoProduto}
+  precoCentavos={menor || undefined}
+  nomeLoja={c.LOJA_NOME}
+  testes={testes}
+  dadosGoogle={p
+    ? {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: p.nome,
+        description: descricao,
+        image: new URL(fotoProduto, base).href,
+        brand: { "@type": "Brand", name: c.LOJA_NOME },
+        offers: {
+          "@type": "AggregateOffer",
+          priceCurrency: "BRL",
+          lowPrice: (menor / 100).toFixed(2),
+          highPrice: (Math.max(...precos) / 100).toFixed(2),
+          offerCount: precos.length,
+          availability: p.esgotado ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+          url: new URL("/", base).href,
+        },
+      }
+    : undefined}
+>
+  <Fragment slot="head">
+    <link rel="preload" as="image" href={FOTO_PULSO} />
+    {gtmId && <script type={tipoScript} set:html={gtm} />}
+    {metaPixelId && <script type={tipoScript} set:html={pixel} />}
+  </Fragment>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="preload" as="image" href={pagina.fotoKit}>
-  {emSegundoPlano && gtmId && <script type="text/partytown" set:html={gtm} />}
-  {emSegundoPlano && metaPixelId && <script type="text/partytown" set:html={pixel} />}
-  <link rel="stylesheet" href="/assets/css/style.css">
-</head>
-<body>
-
-  <!-- ============ PRELOADER: a lâmina corta a tela ============ -->
-  <div class="loader" id="loader" aria-hidden="true">
-    <div class="loader__half loader__half--top"><span>AFIANDO</span></div>
-    <div class="loader__half loader__half--bottom"><span>AFIANDO</span></div>
-    <div class="loader__blade"></div>
-  </div>
-
-  <!-- Barra de progresso de leitura em forma de lâmina -->
-  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
-
-  <!-- ============ FAIXA DE BENEFÍCIOS ============ -->
-  <div class="ticker" aria-label="Benefícios">
-    <div class="ticker__track" data-marquee="40">
-      <div class="ticker__group">
-        <span data-if="pagamentoNaEntrega">✦ Pague somente na entrega</span>
-        <span data-if-not="pagamentoNaEntrega" data-pix-texto="✦ Pix com {d}% off ou cartão de crédito">✦ Pix ou cartão de crédito</span>
-        <span data-if-not="pagamentoNaEntrega">✦ Entrega pela Loggi</span>
-        <span>✦ <b data-text="refis"></b> refis de <b data-text="laminasPorRefil"></b> lâminas</span>
-        <span>✦ Fita lubrificante em cada refil</span>
-        <span>✦ Atendimento pelo WhatsApp</span>
-        <span>✦ Compra segura</span>
+  <!-- ───────── Abertura (no desenho do cartaz da marca) ───────── -->
+  <section class="relative isolate mx-auto grid max-w-6xl items-center gap-10 px-4 pt-8 pb-12 md:grid-cols-[1fr_1.05fr] md:pt-12">
+    <!-- as peças de quebra-cabeça soltas -->
+    <Peca cor="#2f7fe0" class="pointer-events-none absolute -top-2 right-2 -z-10 w-16 rotate-12 opacity-90 md:w-24" />
+    <Peca cor="#f6c22c" class="pointer-events-none absolute top-[30%] -left-8 -z-10 w-14 -rotate-12 opacity-90 md:-left-20 md:w-20" />
+    <Peca cor="#e5483b" class="pointer-events-none absolute right-[46%] bottom-0 -z-10 hidden w-14 rotate-45 opacity-80 md:block" />
+    <div class="grid content-start gap-5">
+      <div class="grid gap-1">
+        <p class="flex items-center gap-2 font-marca text-5xl leading-tight md:text-6xl">
+          {c.LOJA_NOME}<Simbolo class="h-12 md:h-14" />
+        </p>
+        <p class="flex items-center gap-2 text-base font-bold text-tinta-2 md:text-lg">
+          Acessórios que acolhem e estimulam <span class="text-[#e5483b]" aria-hidden="true">♡</span>
+        </p>
+      </div>
+      <p class="justify-self-start rounded-full border-2 border-dashed border-[#b9a8ec] bg-[#e7e0fa] px-6 py-2 font-display text-2xl font-semibold text-tinta md:text-3xl">
+        {nomeProduto}
+      </p>
+      <h1 class="text-lg leading-relaxed font-semibold text-tinta-2 md:text-xl">
+        Feita com tecidos e texturas variadas para ajudar na autorregulação sensorial de crianças com{" "}
+        <b class="font-display text-2xl font-semibold tracking-wide"><span class="text-[#e5483b]">T</span><span class="text-[#f3901f]">E</span><span class="text-[#46ad4e]">A</span></b>.
+        <span class="text-[#e5483b]" aria-hidden="true">♡</span>
+      </h1>
+      {
+        p && menor > 0 && (
+          <p class="grid justify-self-start rounded-3xl border-2 border-dashed border-[#f0c94a] bg-[#fff1c9] px-6 py-3">
+            <span class="text-sm font-bold text-tinta-2">Valor a partir de</span>
+            <span class="font-display text-5xl font-semibold text-tinta">{reais(menor)}</span>
+            {maiorOferta && maiorOferta.kits > 1 && (
+              <span class="text-sm font-semibold text-tinta-2">
+                ou {reais(porUnidadeNaMaior)} cada, levando {maiorOferta.kits}
+              </span>
+            )}
+          </p>
+        )
+      }
+      <div class="flex flex-wrap items-center gap-3">
+        <a href="#ofertas" class="btn-laranja px-7 py-4 text-base">Quero a pulseira</a>
+        <a href="#modelos" class="rounded-full border border-linha-2 bg-cartao px-6 py-4 text-base font-bold hover:border-laranja">
+          Ver os modelos
+        </a>
       </div>
     </div>
-  </div>
 
-  <!-- ============ CABEÇALHO ============ -->
-  <header class="header" id="header">
-    <a href="#topo" class="logo" aria-label="Início">
-      <Simbolo class="logo__mark" />
-      <span class="logo__name">{marca[0]}{marca[1] && <em> {marca[1]}</em>}</span>
-    </a>
-    <nav class="nav" aria-label="Seções">
-      <a href="#barbear">Teste</a>
-      <a href="#tecnologia">Tecnologia</a>
-      <a href="#rendimento">Rendimento</a>
-      <a href="#ofertas">Ofertas</a>
-      <a href="#duvidas">Dúvidas</a>
-      <a href="/produtos" data-astro-prefetch>Produtos</a>
-    </nav>
-    <a href="#ofertas" class="btn btn--sm btn--ghost header__cta">Comprar</a>
-  </header>
+    <div class="relative mx-auto w-full max-w-xl">
+      <!-- o recado em forma de peça amarela, como no cartaz -->
+      <p
+        class="absolute -top-5 -left-3 z-10 grid w-36 -rotate-6 place-items-center rounded-[28px] bg-[#f9d65c] px-3 py-4 text-center font-display text-lg leading-tight font-semibold text-tinta shadow-[0_14px_30px_-16px_rgb(31_42_86/0.5)] md:-left-8 md:w-44 md:text-xl"
+      >
+        Brincar, sentir, se acalmar! <span class="block text-2xl" aria-hidden="true">♡</span>
+      </p>
+      <img
+        src={FOTO_PULSO}
+        alt="Criança com uma pulseira sensorial no pulso, com estrela de feltro, botão, fitas coloridas e pelúcia azul"
+        width="940"
+        height="416"
+        class="aspect-[940/416] w-full rounded-[32px] border-4 border-white object-cover shadow-[0_24px_60px_-28px_rgb(31_42_86/0.45)]"
+        fetchpriority="high"
+      />
+      <ul class="-mt-6 flex justify-center gap-3 sm:gap-5">
+        {
+          circulos.map((foto) => (
+            <li class="size-24 overflow-hidden rounded-full border-4 border-white bg-cartao shadow-[0_14px_30px_-16px_rgb(31_42_86/0.5)] sm:size-32">
+              <img src={`${IMG}/${foto}.webp`} alt="" width="344" height="216" class="size-full object-cover" loading="lazy" />
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
 
-  <main id="topo">
+  <!-- ───────── Os cartões do cartaz ───────── -->
+  <section class="mx-auto max-w-6xl px-4 pb-12" aria-label="Por que a pulseira">
+    <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        beneficios.map((b) => (
+          <li class="flex items-center gap-3 rounded-full border border-linha bg-cartao py-2 pr-5 pl-2 shadow-[0_10px_24px_-20px_rgb(31_42_86/0.5)]">
+            <span class="grid size-14 shrink-0 place-items-center rounded-full" style={`background:${b.cor};color:${b.tinta}`}>
+              {b.peca ? (
+                <Peca cor="currentColor" class="size-9" />
+              ) : (
+                <svg viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  {b.icone.map((d) => <path d={d} />)}
+                </svg>
+              )}
+            </span>
+            <span class="font-bold leading-snug">{b.titulo}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-4 text-sm text-suave">
+      Cada criança é única. A pulseira é um apoio do dia a dia e não substitui o acompanhamento com terapeutas e médicos.
+    </p>
+  </section>
 
-    <!-- ============ HERO ============ -->
-    <section class="hero" id="hero">
-      <div class="hero__bg" aria-hidden="true">
-        <div class="hero__grain"></div>
-        <div class="hero__slash hero__slash--1"></div>
-        <div class="hero__slash hero__slash--2"></div>
-        <div class="hero__slash hero__slash--3"></div>
-        <span class="hero__giant" data-text="refis"></span>
-      </div>
+  <!-- ───────── Os selos ───────── -->
+  <section class="border-y border-linha bg-cartao/70" aria-label="Nossos cuidados">
+    <ul class="mx-auto grid max-w-4xl gap-4 px-4 py-6 sm:grid-cols-3 sm:divide-x sm:divide-linha-2">
+      {
+        selos.map((s) => (
+          <li class="flex items-center justify-center gap-3">
+            <svg viewBox="0 0 24 24" class="size-9 shrink-0 text-tinta" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              {s.icone.map((d) => <path d={d} />)}
+            </svg>
+            <span class="font-semibold leading-tight">{s.titulo}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
 
-      <div class="hero__inner container">
-        <div class="hero__copy">
-          <p class="eyebrow reveal">
-            <span class="dot"></span>
-            <span data-text="aparelhos"></span> aparelho + <span data-text="refis"></span> refis · <span data-text="laminasPorRefil"></span> lâminas
-          </p>
-
-          <h1 class="hero__title">
-            <span class="slice"><span>Lâmina nova.</span></span>
-            <span class="slice slice--accent"><span>Todo santo dia.</span></span>
-          </h1>
-
-          <p class="hero__lead reveal">
-            Um aparelho com cabo texturizado e <strong><span data-text="refis"></span> refis de 3 lâminas</strong> com fita lubrificante.
-            Barbear mais suave, mais preciso e por meses, sem correr atrás de refil.
-          </p>
-
-          <div class="hero__price reveal">
-            <div class="price">
-              <small>Kit completo por apenas</small>
-              <strong><span class="price__cur">R$</span><span data-text="precoKit1Int"></span><span class="price__cents">,<span data-text="precoKit1Cents"></span></span></strong>
-            </div>
-            <div class="price__per">
-              <span class="mono">≈ <b data-text="precoPorRefil"></b></span>
-              <span>por refil</span>
-            </div>
-          </div>
-
-          <div class="hero__actions reveal">
-            <a href="#ofertas" class="btn btn--primary btn--lg magnetic">
-              <span>Quero o meu kit</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            </a>
-            <a href="#barbear" class="btn btn--link">Teste a lâmina ↓</a>
-          </div>
-
-          <ul class="chips reveal">
-            <li data-if="pagamentoNaEntrega"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Pague na entrega</li>
-            <li data-if-not="pagamentoNaEntrega"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Pix ou cartão</li>
-            <li data-if-not="pagamentoNaEntrega"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Entrega Loggi</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Compra segura</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/></svg>Suporte no WhatsApp</li>
+  <!-- ───────── Os modelos e as texturas ───────── -->
+  <section id="modelos" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-16" aria-labelledby="modelos-titulo">
+    <h2 id="modelos-titulo" class="font-display text-3xl font-semibold md:text-4xl">Pulseira Sensorial Tátil para crianças com TEA</h2>
+    <p class="mt-2 max-w-2xl text-tinta-2">Estimula os sentidos, ajuda na autorregulação e traz conforto. Veja alguns modelos:</p>
+    <div class="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_15rem]">
+      <ul class="grid grid-cols-2 gap-3 md:grid-cols-3">
+        {
+          modelos.map((m, i) => (
+            <li
+              class:list={[
+                "relative overflow-hidden rounded-3xl border-4 border-white bg-cartao shadow-[0_14px_30px_-22px_rgb(31_42_86/0.5)]",
+                i === 8 && "max-md:hidden", // no celular são 2 por linha: o 9º ficaria sozinho
+              ]}
+            >
+              <img src={`${IMG}/${m.foto}.webp`} alt={`Pulseira sensorial: ${m.nome}`} width="344" height="216" loading="lazy" class="aspect-[4/3] w-full object-cover" />
+              <span class="absolute inset-x-1.5 bottom-1.5 rounded-full bg-[#fdf3e7]/95 px-2 py-0.5 text-center text-[11px] leading-tight font-bold text-tinta sm:inset-x-2 sm:bottom-2 sm:px-3 sm:py-1 sm:text-sm">{m.nome}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+        <div class="rounded-3xl border border-[#cfe0f7] bg-[#eaf2fd] p-5">
+          <h3 class="font-display text-2xl font-semibold">Opções de texturas:</h3>
+          <ul class="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 lg:grid-cols-1">
+            {
+              texturas.map(([nome, cor]) => (
+                <li class="flex items-center gap-2 font-semibold">
+                  <span class="grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-black text-white" style={`background:${cor}`} aria-hidden="true">✓</span>
+                  {nome}
+                </li>
+              ))
+            }
           </ul>
         </div>
-
-        <div class="hero__visual" id="heroVisual">
-          <div class="ring" aria-hidden="true"></div>
-          <svg class="badge-spin" viewBox="0 0 200 200" aria-hidden="true">
-            <defs><path id="circlePath" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs>
-            <text><textPath href="#circlePath" id="badgeText">REFIS ✦ LÂMINAS ✦ MAIS ECONOMIA ✦ </textPath></text>
-          </svg>
-          <div class="badge-core" aria-hidden="true"><b data-text="refis"></b><span>refis</span></div>
-
-          <div class="tilt" id="tilt">
-            <div class="tilt__card">
-              <img src="/assets/img/kit-foto.jpg" data-foto-kit alt="Kit barbeador com aparelho e refis na embalagem" width="628" height="760">
-              <i class="tilt__glare"></i>
-              <i class="tilt__glint"></i>
-            </div>
-          </div>
-
-          <figure class="float-card float-card--a" data-depth="40">
-            <img src="/assets/img/lamina-close.jpg" alt="Close do refil com 3 lâminas e fita lubrificante laranja" width="394" height="265" loading="lazy">
-            <figcaption class="mono">3 lâminas · fita lubrificante</figcaption>
-          </figure>
-        </div>
+        <p class="rounded-3xl bg-[#fde0ec] p-5 text-center font-display text-xl leading-snug font-semibold">
+          Uma pulseira com muitas possibilidades para explorar! <span class="block text-2xl text-[#d63b82]" aria-hidden="true">♡</span>
+        </p>
       </div>
-
-      <a href="#barbear" class="scroll-cue" aria-label="Rolar para baixo"><span></span></a>
-    </section>
-
-    <!-- ============ FAIXA DIAGONAL ============ -->
-    <div class="band" aria-hidden="true">
-      <div class="band__row band__row--a"><div class="band__track" data-marquee="70" data-velocity>
-        <span>Mais barbear</span><i>✦</i><span class="o">Mais economia</span><i>✦</i><span>Mais barbear</span><i>✦</i><span class="o">Mais economia</span><i>✦</i>
-      </div></div>
-      <div class="band__row band__row--b"><div class="band__track" data-marquee="-55" data-velocity>
-        <span>Barbear mais suave</span><i>/</i><span>Com lubrificação</span><i>/</i><span>Mais precisão</span><i>/</i><span>Conforto no dia a dia</span><i>/</i>
-      </div></div>
     </div>
+    <p class="mt-4 text-sm text-suave">
+      Imagens ilustrativas. Cada pulseira é feita à mão e combina algumas dessas texturas: cores e enfeites mudam de uma para
+      outra. Quer um modelo parecido com algum deles? <a href={duvida} target="_blank" rel="noreferrer" class="font-bold text-laranja-2 underline">Fale com a gente no WhatsApp</a>.
+    </p>
+  </section>
 
-    <!-- ============ JOGO: PASSE A LÂMINA ============ -->
-    <section class="section shave" id="barbear">
-      <div class="container">
-        <header class="section__head reveal">
-          {roleta.ativa ? (
-            <>
-              <p class="kicker mono">01 — Raspe e ganhe</p>
-              <h2 class="title">Passe a lâmina e <em>ganhe até R$ {maiorPremio}</em> de desconto.</h2>
-              <p class="sub">Raspe a espuma até o fim e gire a roleta. O cupom vale nesta compra ou na próxima.</p>
-            </>
-          ) : (
-            <>
-              <p class="kicker mono">01 — Teste agora</p>
-              <h2 class="title">Passe a lâmina e <em>descubra o preço real</em> do seu barbear.</h2>
-              <p class="sub">Arraste o mouse ou o dedo sobre a espuma.</p>
-            </>
-          )}
-        </header>
-
-        <div class={`shave__stage reveal${roleta.ativa ? " shave__stage--roleta" : ""}`} id="shaveStage">
-          {roleta.ativa ? (
-            <div class="shave__reveal roleta" id="roleta">
-              <div class="roleta__giro" id="roletaGiro">
-                <p class="mono shave__label">Sua roleta de desconto</p>
-                <div class="roleta__roda">
-                  <span class="roleta__ponteiro" aria-hidden="true"></span>
-                  <div class="roleta__disco" id="roletaDisco" aria-hidden="true"></div>
-                  <button type="button" class="roleta__girar" id="roletaGirar" disabled>Girar</button>
-                </div>
-                <p class="roleta__aviso" id="roletaAviso" role="status"></p>
-              </div>
-              <div class="roleta__resultado" id="roletaResultado" hidden>
-                <p class="mono shave__label">Você ganhou</p>
-                <p class="roleta__valor"><small>R$</small><span id="roletaValor"></span></p>
-                <p class="roleta__desc">de desconto no seu kit</p>
-                <button type="button" class="roleta__codigo" id="roletaCodigo" aria-label="Copiar o código do cupom">
-                  <span id="roletaCodigoTexto"></span><em id="roletaCopiar">Copiar</em>
-                </button>
-                <p class="roleta__regras" id="roletaRegras"></p>
-                <a href="#ofertas" class="btn btn--primary magnetic">Usar meu cupom</a>
-              </div>
-            </div>
-          ) : (
-            <div class="shave__reveal">
-              <p class="mono shave__label">Cada refil sai por</p>
-              <p class="shave__big"><span data-text="precoPorRefil"></span></p>
-              <p class="shave__note">São <b data-text="refis"></b> refis no kit, cada um com <span data-text="laminasPorRefil"></span> lâminas. Troque o refil sempre que sentir que perdeu o corte, sem pensar no preço.</p>
-              <a href="#ofertas" class="btn btn--primary magnetic">Garantir meu kit</a>
-            </div>
-          )}
-          {roleta.ativa && (
-            <div class="shave__barra" aria-hidden="true">
-              <span class="mono">Raspe até 100%</span>
-              <div class="shave__trilho"><i id="shaveBarra"></i></div>
-            </div>
-          )}
-          <canvas class="shave__foam" id="foam" aria-label="Espuma de barbear interativa. Arraste para remover."></canvas>
-          <canvas class="shave__fx" id="foamFx" aria-hidden="true"></canvas>
-          <div class="razor" id="razor" aria-hidden="true">
-            <svg viewBox="0 0 120 220">
-              <defs>
-                <linearGradient id="rzHandle" x1="0" x2="1"><stop offset="0" stop-color="#2a2d33"/><stop offset=".5" stop-color="#9aa1ab"/><stop offset="1" stop-color="#2a2d33"/></linearGradient>
-                <linearGradient id="rzSteel" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f2f4f7"/><stop offset="1" stop-color="#8d939c"/></linearGradient>
-              </defs>
-              <rect x="8" y="6" width="104" height="44" rx="10" fill="#141518" stroke="#3a3d44" stroke-width="2"/>
-              <rect x="16" y="11" width="88" height="9" rx="3" fill="#ff6a13"/>
-              <rect x="16" y="24" width="88" height="4" fill="url(#rzSteel)"/>
-              <rect x="16" y="31" width="88" height="4" fill="url(#rzSteel)"/>
-              <rect x="16" y="38" width="88" height="4" fill="url(#rzSteel)"/>
-              <rect x="50" y="50" width="20" height="16" rx="4" fill="#1d1f23"/>
-              <path d="M48 64 h24 l-4 150 a8 8 0 0 1 -16 0 z" fill="url(#rzHandle)"/>
-              <path d="M56 70 v130" stroke="#15161a" stroke-width="7" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <div class="shave__hud">
-            <span class="mono">Barbeado</span>
-            <div class="shave__meter"><i id="shaveMeter"></i></div>
-            <span class="mono" id="shavePct">0%</span>
-          </div>
-          <div class="shave__hint" id="shaveHint">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a1.5 1.5 0 0 1 3 0v5m0-1a1.5 1.5 0 0 1 3 0v2m0-1a1.5 1.5 0 0 1 3 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.5 14a1.5 1.5 0 0 1 2.5-1.6L9 15"/></svg>
-            <span>Arraste para barbear</span>
-          </div>
-          <button class="shave__skip" id="shaveSkip" type="button">{roleta.ativa ? "Pular" : "Revelar"}</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ ANATOMIA (rolagem fixa) ============ -->
-    <section class="section anatomy" id="tecnologia">
-      <div class="container anatomy__grid">
-        <div class="anatomy__sticky">
-          <div class="anatomy__visual" id="anatomyVisual" data-step="1">
-            <div class="anatomy__glow" aria-hidden="true"></div>
-            <svg class="cart" viewBox="0 0 640 400" role="img" aria-label="Ilustração do refil: fita lubrificante, três lâminas e guarda">
-              <defs>
-                <linearGradient id="gHouse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2e34"/><stop offset=".55" stop-color="#121316"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient>
-                <linearGradient id="gStrip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb066"/><stop offset=".45" stop-color="#ff6a13"/><stop offset="1" stop-color="#c94a00"/></linearGradient>
-                <linearGradient id="gBlade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#d9dde3"/><stop offset="1" stop-color="#7e858f"/></linearGradient>
-                <linearGradient id="gShine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-                <pattern id="pDots" width="22" height="8" patternUnits="userSpaceOnUse"><rect x="8" y="2.5" width="6" height="2" rx="1" fill="#5b616a" opacity=".55"/></pattern>
-                <clipPath id="cBlades"><rect x="96" y="150" width="448" height="130"/></clipPath>
-              </defs>
-
-              <g class="cart__all">
-                <rect class="cart__house" x="62" y="62" width="516" height="276" rx="34" fill="url(#gHouse)" stroke="#3b3f47" stroke-width="2"/>
-                <rect x="62" y="62" width="516" height="276" rx="34" fill="none" stroke="#ffffff" stroke-opacity=".06" stroke-width="10"/>
-
-                <g class="cart__strip">
-                  <rect x="96" y="92" width="448" height="40" rx="9" fill="url(#gStrip)"/>
-                  <rect x="96" y="92" width="448" height="10" rx="5" fill="#fff" opacity=".25"/>
-                  <g class="drops">
-                    <circle cx="170" cy="140" r="4"/><circle cx="260" cy="140" r="3"/><circle cx="350" cy="140" r="4.5"/><circle cx="440" cy="140" r="3"/><circle cx="510" cy="140" r="3.5"/>
-                  </g>
-                </g>
-
-                <g class="blade blade--1"><rect x="96" y="160" width="448" height="18" rx="2" fill="url(#gBlade)"/><rect x="96" y="160" width="448" height="18" fill="url(#pDots)"/></g>
-                <g class="blade blade--2"><rect x="96" y="196" width="448" height="18" rx="2" fill="url(#gBlade)"/><rect x="96" y="196" width="448" height="18" fill="url(#pDots)"/></g>
-                <g class="blade blade--3"><rect x="96" y="232" width="448" height="18" rx="2" fill="url(#gBlade)"/><rect x="96" y="232" width="448" height="18" fill="url(#pDots)"/></g>
-
-                <g class="cart__scan" clip-path="url(#cBlades)"><rect x="80" y="150" width="60" height="130" fill="url(#gShine)" opacity=".75"/></g>
-
-                <g class="cart__guard">
-                  <rect x="96" y="272" width="448" height="40" rx="8" fill="#1b1c20" stroke="#34373e"/>
-                  <g stroke="#3d4149" stroke-width="3" stroke-linecap="round">
-                    <path d="M120 282v20M140 282v20M160 282v20M180 282v20M200 282v20M220 282v20M240 282v20M260 282v20M280 282v20M300 282v20M320 282v20M340 282v20M360 282v20M380 282v20M400 282v20M420 282v20M440 282v20M460 282v20M480 282v20M500 282v20M520 282v20"/>
-                  </g>
-                </g>
-              </g>
-
-              <g class="cart__labels">
-                <g class="lbl lbl--1"><path d="M544 169 H600"/><text x="604" y="166">L1</text></g>
-                <g class="lbl lbl--2"><path d="M544 205 H600"/><text x="604" y="202">L2</text></g>
-                <g class="lbl lbl--3"><path d="M544 241 H600"/><text x="604" y="238">L3</text></g>
-              </g>
-
-              <path class="cart__wave" d="M20 370 C 120 340, 220 395, 320 368 S 520 340, 620 372" fill="none"/>
-            </svg>
-            <div class="anatomy__counter mono"><span id="anatomyNum">01</span>/04</div>
-          </div>
-        </div>
-
-        <div class="anatomy__steps">
-          <header class="section__head reveal">
-            <p class="kicker mono">02 — Tecnologia</p>
-            <h2 class="title">Quatro detalhes que fazem <em>a diferença no rosto</em>.</h2>
-          </header>
-
-          <article class="step" data-step="1">
-            <span class="step__num mono">01</span>
-            <h3>Três lâminas alinhadas</h3>
-            <p>Cada passada corta mais pelos com menos pressão. Menos passadas no mesmo lugar significam menos irritação.</p>
-            <ul class="step__tags mono"><li>Mais precisão</li><li>Menos passadas</li></ul>
-          </article>
-
-          <article class="step" data-step="2">
-            <span class="step__num mono">02</span>
-            <h3>Fita lubrificante</h3>
-            <p>A faixa laranja acima das lâminas ajuda o refil a deslizar na pele, deixando o barbear mais suave.</p>
-            <ul class="step__tags mono"><li>Com lubrificação</li><li>Deslize suave</li></ul>
-          </article>
-
-          <article class="step" data-step="3">
-            <span class="step__num mono">03</span>
-            <h3>Corte rente e uniforme</h3>
-            <p>As lâminas trabalham em sequência: a primeira levanta o fio, as seguintes acertam o corte.</p>
-            <ul class="step__tags mono"><li>Acabamento limpo</li></ul>
-          </article>
-
-          <article class="step" data-step="4">
-            <span class="step__num mono">04</span>
-            <h3>Conforto no dia a dia</h3>
-            <p>Cabo com pegada texturizada que não escorrega no banho e <span data-text="refis"></span> refis à mão: lâmina nova sempre que precisar.</p>
-            <ul class="step__tags mono"><li>Pegada firme</li><li>Troca em segundos</li></ul>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ O QUE VEM NO KIT ============ -->
-    <section class="section box" id="kit">
-      <div class="container">
-        <header class="section__head section__head--center reveal">
-          <p class="kicker mono">03 — Na caixa</p>
-          <h2 class="title">Um kit. <em>Meses</em> de barbear.</h2>
-        </header>
-        <div class="stats">
-          <div class="stat reveal"><b class="count" data-count-key="aparelhos">0</b><span>aparelho com cabo texturizado</span></div>
-          <div class="stat stat--hot reveal"><b class="count" data-count-key="refis">0</b><span>refis de reposição</span></div>
-          <div class="stat reveal"><b class="count" data-count-key="laminasPorRefil">0</b><span>lâminas em cada refil</span></div>
-          <div class="stat reveal"><b class="count" data-count-key="mesesEstimados" data-suffix="+">0</b><span>meses de uso estimado*</span></div>
-        </div>
-        <p class="footnote">*Estimativa com <span data-text="calcSemana"></span> barbeadas por semana e <span data-text="calcUsos"></span> usos por refil. Simule o seu caso abaixo.</p>
-      </div>
-    </section>
-
-    <!-- ============ CALCULADORA ============ -->
-    <section class="section calc" id="rendimento">
-      <div class="container calc__grid">
-        <div class="calc__panel reveal">
-          <p class="kicker mono">04 — Simulador</p>
-          <h2 class="title title--sm">Quanto tempo <em>o seu kit</em> dura?</h2>
-
-          <label class="range">
-            <span class="range__top"><span>Barbeadas por semana</span><output class="mono" id="outSemana">5</output></span>
-            <input type="range" id="inSemana" min="1" max="7" step="1" value="5">
-          </label>
-
-          <label class="range">
-            <span class="range__top"><span>Usos por refil</span><output class="mono" id="outUsos">5</output></span>
-            <input type="range" id="inUsos" min="2" max="10" step="1" value="5">
-          </label>
-
-          <p class="footnote">O rendimento varia conforme o tipo de barba e o cuidado com a lâmina.</p>
-        </div>
-
-        <div class="calc__result reveal">
-          <div class="calc__big">
-            <span class="mono">Seu kit dura cerca de</span>
-            <strong><span id="resMeses">5</span><small id="resUnidade">meses</small></strong>
-          </div>
-          <div class="calc__timeline" aria-hidden="true">
-            <div class="calc__bar"><i id="resBar"></i></div>
-            <div class="calc__months mono" id="resMonths"></div>
-          </div>
-          <div class="calc__cards">
-            <div><span class="mono">Barbeadas no kit</span><b id="resBarbeadas">110</b></div>
-            <div><span class="mono">Custo por barbeada</span><b id="resCusto">R$ 0,24</b></div>
-          </div>
-          <div class="calc__refis" id="resRefis" aria-hidden="true"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ GALERIA COM LUPA ============ -->
-    <section class="section gallery" id="galeria">
-      <div class="container gallery__grid">
-        <div class="gallery__main reveal">
-          <div class="lens-wrap" id="lensWrap">
-            <img id="galleryMain" src="/assets/img/kit-foto.jpg" data-foto-kit alt="Kit completo na embalagem" width="628" height="760" loading="lazy">
-            <div class="lens" id="lens" aria-hidden="true"></div>
-            <span class="lens-hint mono">Passe o cursor para ampliar</span>
-          </div>
-        </div>
-        <div class="gallery__side">
-          <header class="section__head reveal">
-            <p class="kicker mono">05 — De perto</p>
-            <h2 class="title title--sm">Olhe <em>cada detalhe</em> antes de comprar.</h2>
-          </header>
-          <div class="thumbs reveal" role="list">
-            <button class="thumb is-active" type="button" data-src="/assets/img/kit-foto.jpg" data-foto-kit data-alt="Kit completo na embalagem"><img src="/assets/img/kit-foto.jpg" data-foto-kit alt="" loading="lazy"><span class="mono">Kit completo</span></button>
-            <button class="thumb" type="button" data-src="/assets/img/lamina-close.jpg" data-alt="Refil de 3 lâminas em close"><img src="/assets/img/lamina-close.jpg" alt="" loading="lazy"><span class="mono">3 lâminas</span></button>
-            <button class="thumb" type="button" data-src="/assets/img/cartucho-agua.jpg" data-alt="Refil com respingos de água"><img src="/assets/img/cartucho-agua.jpg" alt="" loading="lazy"><span class="mono">Refil</span></button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ OFERTAS ============ -->
-    <section class="section offers" id="ofertas">
-      <div class="offers__bg" aria-hidden="true"></div>
-      <div class="container">
-        <header class="section__head section__head--center reveal">
-          <p class="kicker mono">06 — Escolha seu kit</p>
-          <h2 class="title">Quanto mais kits, <em>menor o preço por refil</em>.</h2>
-        </header>
-
-        <div class="countdown reveal" id="countdown" hidden>
-          <span class="countdown__title" id="countdownTitle"></span>
-          <div class="countdown__clock mono">
-            <span><b id="cdD">00</b><small>dias</small></span><i>:</i>
-            <span><b id="cdH">00</b><small>horas</small></span><i>:</i>
-            <span><b id="cdM">00</b><small>min</small></span><i>:</i>
-            <span><b id="cdS">00</b><small>seg</small></span>
-          </div>
-        </div>
-
-        <div class="offer-list" id="offerList" role="radiogroup" aria-label="Escolha a quantidade de kits"></div>
-
-        <div class="offers__cta reveal">
-          <button class="btn btn--primary btn--xl magnetic" type="button" data-checkout="selected">
-            <span>Comprar <span id="ctaKit">2 Kits</span> por <span id="ctaPreco">R$ 47,90</span></span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </button>
-          <ul class="trust mono">
-            <li data-if="pagamentoNaEntrega">✓ Pague somente quando receber</li>
-            <li>✓ Prazo de entrega calculado pelo seu CEP</li>
-            <li>✓ 7 dias para devolução</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ MAIS PRODUTOS (os do catálogo; some se não houver) ============ -->
-    <section class="section more" id="produtos" hidden>
-      <div class="container">
-        <header class="section__head section__head--center reveal">
-          <p class="kicker mono">Cuidado masculino</p>
-          <h2 class="title">Leve também <em>o resto do ritual</em>.</h2>
-        </header>
-        <div class="more__list" id="moreList"></div>
-        <p class="more__all"><a class="link mono" href="/produtos" data-astro-prefetch>Ver todos os produtos →</a></p>
-      </div>
-    </section>
-
-    <!-- ============ COMO FUNCIONA ============ -->
-    <section class="section how" id="como-funciona">
-      <div class="container">
-        <header class="section__head section__head--center reveal">
-          <p class="kicker mono">07 — Como funciona</p>
-          <h2 class="title title--sm">Do clique ao <em>primeiro barbear</em>.</h2>
-        </header>
-        <ol class="how__list">
-          <li class="reveal"><span class="how__n mono">1</span><h3>Escolha o kit</h3><p>Selecione a quantidade e clique em comprar.</p></li>
-          <li class="reveal" data-if="pagamentoNaEntrega"><span class="how__n mono">2</span><h3>Preencha seus dados</h3><p>Nome, telefone e endereço. Leva menos de um minuto.</p></li>
-          <li class="reveal" data-if-not="pagamentoNaEntrega"><span class="how__n mono">2</span><h3>CEP, dados e pagamento</h3><p>Calcule o frete pelo CEP, preencha seus dados e pague por Pix ou cartão.</p></li>
-          <li class="reveal" data-if="pagamentoNaEntrega"><span class="how__n mono">3</span><h3>Receba e pague</h3><p>O pagamento é feito na hora da entrega, direto com o entregador.</p></li>
-          <li class="reveal" data-if-not="pagamentoNaEntrega"><span class="how__n mono">3</span><h3>Receba em casa</h3><p>A Loggi entrega no seu endereço, com código de rastreio.</p></li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- ============ DEPOIMENTOS (aparece só com depoimentos reais no config) ============ -->
-    <section class="section reviews" id="depoimentos" data-if="depoimentos" hidden>
-      <div class="container">
-        <header class="section__head section__head--center reveal">
-          <p class="kicker mono">08 — Quem já usa</p>
-          <h2 class="title title--sm">O que dizem <em>os clientes</em>.</h2>
-        </header>
-        <div class="reviews__list" id="reviewsList"></div>
-      </div>
-    </section>
-
-    <!-- ============ DÚVIDAS ============ -->
-    <section class="section faq" id="duvidas">
-      <div class="container faq__grid">
-        <header class="section__head reveal">
-          <p class="kicker mono">09 — Dúvidas</p>
-          <h2 class="title title--sm">Perguntas <em>frequentes</em>.</h2>
-          <p class="sub">Não achou sua resposta? <a href="#" data-whatsapp class="link">Fale com a gente no WhatsApp</a>.</p>
-        </header>
-        <div class="faq__list">
-          <details class="qa reveal">
-            <summary>O que vem no kit?</summary>
-            <div class="qa__body"><p>Cada kit traz <span data-text="aparelhos"></span> aparelho e <span data-text="refis"></span> refis de <span data-text="laminasPorRefil"></span> lâminas com fita lubrificante, na embalagem blister.</p></div>
-          </details>
-          <details class="qa reveal" data-if="pagamentoNaEntrega">
-            <summary>Como funciona o pagamento na entrega?</summary>
-            <div class="qa__body"><p>Você faz o pedido sem pagar nada agora. Quando o produto chega, paga direto ao entregador, pelas formas aceitas informadas no checkout.</p></div>
-          </details>
-          <details class="qa reveal" data-if-not="pagamentoNaEntrega">
-            <summary>Quais as formas de pagamento?</summary>
-            <div class="qa__body"><p data-pix-texto="Pix (com {d}% de desconto) ou cartão de crédito, na página segura da InfinitePay. O pedido é confirmado assim que o pagamento é aprovado.">Pix ou cartão de crédito, na página segura da InfinitePay. O pedido é confirmado assim que o pagamento é aprovado.</p></div>
-          </details>
-          <details class="qa reveal">
-            <summary>Qual é o prazo de entrega?</summary>
-            <div class="qa__body"><p>O prazo depende da sua região e aparece no checkout assim que você informa o CEP.</p></div>
-          </details>
-          <details class="qa reveal">
-            <summary>Quantas barbeadas cada refil rende?</summary>
-            <div class="qa__body"><p>Depende do tipo de barba e de como a lâmina é cuidada. Em média, de 3 a 7 usos. Enxaguar e secar o refil depois de cada uso ajuda a conservar o corte.</p></div>
-          </details>
-          <details class="qa reveal">
-            <summary>Posso devolver se não gostar?</summary>
-            <div class="qa__body"><p>Sim. Pelo Código de Defesa do Consumidor, compras feitas pela internet podem ser devolvidas em até 7 dias após o recebimento. Basta falar com a gente pelo WhatsApp.</p></div>
-          </details>
-          <details class="qa reveal">
-            <summary>Como acompanho meu pedido?</summary>
-            <div class="qa__body"><p>Depois do pagamento você vê a confirmação do pedido. Quando ele sai, o código de rastreio da Loggi aparece na página do pedido, e você pode falar com o nosso atendimento pelo WhatsApp a qualquer momento.</p></div>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ CTA FINAL ============ -->
-    <section class="final" id="final">
-      <div class="final__blade" aria-hidden="true"></div>
-      <div class="container final__inner">
-        <h2 class="final__title">
-          <span class="slice slice--scroll"><span>Lâmina nova</span></span>
-          <span class="slice slice--scroll slice--accent"><span>sempre à mão.</span></span>
-        </h2>
-        <p class="final__sub reveal"><span data-text="refis"></span> refis de 3 lâminas por <b data-text="precoKit1"></b>. <span data-if="pagamentoNaEntrega">Pague só quando receber.</span></p>
-        <a href="#ofertas" class="btn btn--primary btn--xl magnetic reveal"><span>Escolher meu kit</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <div class="container footer__inner">
-      <a href="#topo" class="logo logo--sm"><Simbolo class="logo__mark" /><span class="logo__name">{marca[0]}{marca[1] && <em> {marca[1]}</em>}</span></a>
-      <p class="footer__legal" id="footerLegal"></p>
-      <p class="footer__note">Imagens ilustrativas. Rendimento estimado varia conforme o uso.</p>
-      <p class="footer__credit">Desenvolvido por <strong>Alex Fernandes</strong> e <strong>Onnze Tecnologia</strong></p>
+  <!-- ───────── Como usar ───────── -->
+  <section class="bg-cartao/70 py-14" aria-labelledby="como-usar">
+    <div class="mx-auto max-w-6xl px-4">
+      <h2 id="como-usar" class="font-display text-3xl font-semibold md:text-4xl">Como usar</h2>
+      <ol class="mt-8 grid gap-4 md:grid-cols-3">
+        {
+          passos.map((passo, i) => (
+            <li class="grid content-start gap-2 rounded-3xl border border-linha bg-cartao p-5">
+              <span class="grid size-10 place-items-center rounded-full bg-laranja font-display text-lg font-semibold text-white">{i + 1}</span>
+              <h3 class="font-display text-xl font-semibold">{passo.titulo}</h3>
+              <p class="text-tinta-2">{passo.texto}</p>
+            </li>
+          ))
+        }
+      </ol>
     </div>
-  </footer>
+  </section>
 
-  <!-- Barra fixa no celular -->
-  <div class="sticky-buy" id="stickyBuy">
-    <div><small id="stickyKit">2 Kits</small><b id="stickyPreco">R$ 47,90</b></div>
-    <button class="btn btn--primary" type="button" data-checkout="selected">Comprar agora</button>
-  </div>
+  <!-- ───────── Comprar ───────── -->
+  <section id="ofertas" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-16" aria-labelledby="ofertas-titulo">
+    <div class="grid items-start gap-8 md:grid-cols-[1fr_1.1fr]">
+      <div>
+        <h2 id="ofertas-titulo" class="font-display text-3xl font-semibold md:text-4xl">Escolha quantas</h2>
+        <p class="mt-2 text-tinta-2">
+          Uma para casa, outra para a escola ou para dar de presente: levando mais, cada pulseira sai por menos.
+        </p>
+        <ul class="mt-6 grid gap-2 text-tinta-2">
+          <li>✓ Pagamento por Pix ou cartão de crédito</li>
+          <li>✓ Frete calculado pelo CEP, com rastreio da Loggi</li>
+          <li>✓ Atendimento pelo WhatsApp</li>
+        </ul>
+      </div>
+      <div class="rounded-3xl border border-linha bg-cartao p-5 shadow-[0_20px_50px_-30px_rgb(31_42_86/0.35)] md:p-7">
+        {
+          p ? (
+            <Compra server:defer slug={p.id}>
+              <Ofertas slot="fallback" produto={p} whatsapp={c.LOJA_WHATSAPP} />
+            </Compra>
+          ) : (
+            <p class="text-tinta-2">
+              As pulseiras voltam em breve. <a href={duvida} class="font-bold text-laranja-2 underline">Fale com a gente no WhatsApp</a>.
+            </p>
+          )
+        }
+      </div>
+    </div>
+  </section>
 
-  <!-- WhatsApp flutuante -->
-  <a href="#" class="wa-float" data-whatsapp aria-label="Falar no WhatsApp">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.9 1 1-3.8-.2-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8 1 3.9.8a3.3 3.3 0 0 0 2.1-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.2-.3-.3-.6-.4z"/></svg>
+  <!-- ───────── Roleta de desconto ───────── -->
+  {
+    roleta.ativa && p && (
+      <section class="bg-[#fff1c9]/60 py-14" aria-labelledby="roleta-titulo">
+        <div class="mx-auto grid max-w-4xl items-center gap-8 px-4 md:grid-cols-[auto_1fr]">
+          <div class="relative mx-auto size-56">
+            <svg viewBox="0 0 200 200" class="size-full" id="roda" aria-hidden="true">
+              {valoresRoleta.map((v, i) => {
+                const n = valoresRoleta.length;
+                const a0 = (i / n) * 2 * Math.PI - Math.PI / 2;
+                const a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2;
+                const meio = (a0 + a1) / 2;
+                const cores = ["#ffd6d1", "#fff1c9", "#d5efd5", "#dbe7fb", "#e4dbf8", "#fde2ef"];
+                return (
+                  <g>
+                    <path
+                      d={`M100 100 L${100 + 95 * Math.cos(a0)} ${100 + 95 * Math.sin(a0)} A95 95 0 0 1 ${100 + 95 * Math.cos(a1)} ${100 + 95 * Math.sin(a1)} Z`}
+                      fill={cores[i % cores.length]}
+                      stroke="#fff"
+                      stroke-width="3"
+                    />
+                    <text
+                      x={100 + 60 * Math.cos(meio)}
+                      y={100 + 60 * Math.sin(meio)}
+                      text-anchor="middle"
+                      dominant-baseline="middle"
+                      font-family="Fredoka, sans-serif"
+                      font-weight="600"
+                      font-size="20"
+                      fill="#1f2a56"
+                    >
+                      R$ {v.toLocaleString("pt-BR")}
+                    </text>
+                  </g>
+                );
+              })}
+              <circle cx="100" cy="100" r="16" fill="#fff" stroke="#ece3f3" stroke-width="3" />
+            </svg>
+            <span class="absolute top-[-6px] left-1/2 -translate-x-1/2 text-3xl text-laranja" aria-hidden="true">▼</span>
+          </div>
+          <div class="grid content-start gap-3">
+            <h2 id="roleta-titulo" class="font-display text-3xl font-semibold">Gire e ganhe até {reais(maiorPremio * 100)} de desconto</h2>
+            <p class="text-tinta-2">
+              O cupom entra sozinho no checkout{roleta.minimo_centavos > 0 ? ` em compras a partir de ${reais(roleta.minimo_centavos)}` : ""} e vale por {roleta.dias} dias.
+            </p>
+            <button type="button" id="girar" class="btn-laranja justify-self-start px-6 py-3 text-base">Girar a roleta</button>
+            <p id="premio" class="text-lg font-bold" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- ───────── Dúvidas ───────── -->
+  <section class="mx-auto max-w-3xl px-4 py-16" aria-labelledby="duvidas-titulo">
+    <h2 id="duvidas-titulo" class="font-display text-3xl font-semibold md:text-4xl">Dúvidas frequentes</h2>
+    <div class="mt-6 grid gap-3">
+      {
+        duvidas.map((d) => (
+          <details class="group rounded-2xl border border-linha bg-cartao p-4 open:shadow-[0_12px_30px_-24px_rgb(31_42_86/0.5)]">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 font-bold">
+              {d.pergunta}
+              <span class="text-laranja transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+            </summary>
+            <p class="mt-3 text-tinta-2">{d.resposta}</p>
+          </details>
+        ))
+      }
+    </div>
+    <p class="mt-6 text-tinta-2">
+      Não achou sua resposta? <a href={duvida} target="_blank" rel="noreferrer" class="font-bold text-laranja-2 underline">Fale com a gente no WhatsApp</a>.
+    </p>
+  </section>
+
+  <!-- ───────── Fecho (a faixa azul-marinho do cartaz) ───────── -->
+  <section class="mx-auto max-w-6xl px-4 pb-16" aria-label={c.LOJA_NOME}>
+    <div class="relative flex flex-wrap items-center justify-center gap-x-6 gap-y-2 overflow-hidden rounded-[40px] bg-[#1f2a56] px-6 py-8 text-center text-white">
+      <Peca cor="#2f7fe0" class="pointer-events-none absolute -bottom-6 -left-6 w-24 rotate-12 opacity-60" />
+      <Peca cor="#f6c22c" class="pointer-events-none absolute -top-6 -right-4 w-20 -rotate-12 opacity-60" />
+      <p class="flex items-center gap-2 font-marca text-5xl leading-tight">{c.LOJA_NOME}<Simbolo class="h-12" /></p>
+      <p class="font-marca text-2xl leading-snug md:text-3xl">Porque cada criança merece se sentir bem! <span aria-hidden="true">♡</span></p>
+    </div>
+  </section>
+
+  <a
+    href={duvida}
+    target="_blank"
+    rel="noreferrer"
+    aria-label="Falar no WhatsApp"
+    class="fixed right-4 bottom-4 z-30 grid size-14 place-items-center rounded-full bg-[#25d366] text-white shadow-[0_12px_30px_-10px_rgb(0_0_0/0.4)]"
+  >
+    <svg viewBox="0 0 24 24" class="size-7" fill="currentColor" aria-hidden="true">
+      <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .2-1.2c-.1-.2-.3-.2-.5-.3z" />
+    </svg>
   </a>
+</Loja>
 
-  <!-- A configuração (preços, ofertas, links do checkout) vem junto com a página, montada no servidor. -->
-  <script is:inline set:html={`window.LP_CONFIG = ${jsonNoHtml(pagina)};`}></script>
-  <script is:inline src="/assets/js/main.js" defer></script>
-</body>
-</html>
+<script>
+  // A roleta: o servidor sorteia e cria o cupom (/api/roleta); aqui só a animação. O cupom fica guardado neste navegador
+  // (guardarCupom) e entra sozinho no checkout. Quem pediu menos movimento no aparelho vê o resultado sem a roda girar.
+  import { guardarCupom, reais, type PremioRoleta } from "../app/api";
+
+  const botao = document.getElementById("girar") as HTMLButtonElement | null;
+  const roda = document.getElementById("roda") as SVGSVGElement | null;
+  const saida = document.getElementById("premio");
+  const valores = Array.from(roda?.querySelectorAll("text") ?? []).map((t) =>
+    Math.round(Number((t.textContent ?? "").replace(/[^\d,]/g, "").replace(",", ".")) * 100),
+  );
+  let voltas = 0;
+
+  botao?.addEventListener("click", async () => {
+    if (!roda || !saida) return;
+    botao.disabled = true;
+    saida.textContent = "";
+    try {
+      const resposta = await fetch("/api/roleta", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const dados = await resposta.json();
+      if (!resposta.ok) throw new Error(dados.erro || dados.detail || "A roleta não respondeu. Tente de novo.");
+      const premio = dados as PremioRoleta;
+      const indice = Math.max(0, valores.indexOf(premio.valor_centavos));
+      const fatia = 360 / Math.max(1, valores.length);
+      const calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      voltas += 1;
+      const angulo = voltas * 360 * 4 + (360 - (indice * fatia + fatia / 2));
+      roda.style.transition = calmo ? "none" : "transform 3.2s cubic-bezier(.2,.8,.2,1)";
+      roda.style.transform = `rotate(${angulo}deg)`;
+      await new Promise((r) => setTimeout(r, calmo ? 0 : 3300));
+      guardarCupom(premio);
+      saida.textContent = `Você ganhou ${reais(premio.valor_centavos)} de desconto! Cupom ${premio.codigo}: ele já vai aplicado no checkout.`;
+      botao.textContent = "Ir para a compra";
+      botao.disabled = false;
+      botao.onclick = () => document.getElementById("ofertas")?.scrollIntoView({ behavior: calmo ? "auto" : "smooth" });
+    } catch (erro) {
+      saida.textContent = (erro as Error).message;
+      botao.disabled = false;
+    }
+  });
+</script>

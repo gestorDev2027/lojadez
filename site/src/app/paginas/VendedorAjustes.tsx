@@ -31,6 +31,7 @@ type Catalogo = {
   montar: { ativo: boolean; minimo: number; maximo: number; preco_kit_centavos: number };
   frete_gratis_a_partir: number;
   vitrine: { destaque: boolean; categoria: string; selo: string };
+  kit_ativo: boolean;
 };
 
 const paraReais = (centavos: number) => (centavos / 100).toFixed(2).replace(".", ",");
@@ -83,6 +84,7 @@ export function AbaProduto({ senha }: { senha: string }) {
   const [medidas, setMedidas] = useState({ peso_g: "", comprimento_cm: "", largura_cm: "", altura_cm: "" });
   const [ia, setIa] = useState<EstadoIA | null>(null);
   const [naVitrine, setNaVitrine] = useState({ destaque: true, categoria: "Barbear", selo: "" });
+  const [kitAtivo, setKitAtivo] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
 
@@ -92,6 +94,7 @@ export function AbaProduto({ senha }: { senha: string }) {
     setLaminas(String(c.produto.laminas_por_refil));
     setTextos({ nome: c.produto.nome, chamada: c.produto.chamada ?? "", descricao: c.produto.descricao ?? "" });
     setNaVitrine(c.vitrine);
+    setKitAtivo(c.kit_ativo);
     setMedidas({
       peso_g: String(c.produto.peso_g),
       comprimento_cm: String(c.produto.comprimento_cm),
@@ -144,6 +147,7 @@ export function AbaProduto({ senha }: { senha: string }) {
           laminas_por_refil: Number(laminas),
           ...textos,
           ...naVitrine,
+          kit_ativo: kitAtivo,
           peso_g: Number(medidas.peso_g),
           comprimento_cm: Number(medidas.comprimento_cm),
           largura_cm: Number(medidas.largura_cm),
@@ -202,6 +206,18 @@ export function AbaProduto({ senha }: { senha: string }) {
   return (
     <form onSubmit={salvar} className="mt-6 grid gap-5 lg:grid-cols-[1fr_320px] lg:items-start">
       <div className="grid gap-5">
+        <Cartao titulo="À venda?">
+          <label className="flex items-start gap-3">
+            <input type="checkbox" checked={kitAtivo} onChange={(e) => setKitAtivo(e.target.checked)} className="mt-0.5 size-4 accent-laranja" />
+            <span>
+              <span className="font-bold">Kit de barbear à venda</span>
+              <span className="block text-sm text-suave">
+                Desligado, o kit some da vitrine e do checkout, e a loja recusa pedidos dele. Os pedidos antigos continuam no
+                painel. A página inicial mostra o produto em destaque (Produtos).
+              </span>
+            </span>
+          </label>
+        </Cartao>
         <Cartao titulo="Nome e textos">
           <div className="grid gap-4">
             <Campo rotulo="Nome" dica="Aparece no checkout, nos pedidos, na vitrine e para a Loggi.">

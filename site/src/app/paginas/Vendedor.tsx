@@ -62,7 +62,7 @@ function Icone({ d }: { d: string }) {
   );
 }
 
-// A área do vendedor: entra com e-mail, senha e o app autenticador (VendedorEntrar). A sessão fica num cookie que o
+// A área do vendedor: entra com e-mail e senha (VendedorEntrar). A sessão fica num cookie que o
 // JavaScript não lê; as telas ainda recebem a prop "senha" (hoje, só o e-mail de quem entrou: não vai em cabeçalho).
 export function PaginaVendedor() {
   const [eu, setEu] = useState<Eu | null | undefined>(undefined);

@@ -1,6 +1,7 @@
 // Os produtos do catálogo, além do kit de lâminas.
-// O kit continua com a página própria (/), os ajustes em catalogo.ts e o id KIT. Os outros ficam na tabela `produtos`,
-// cada um com a página /p/<slug>, o checkout (/checkout?produto=<slug>) e o mesmo jeito de vender do kit: ofertas por
+// O kit tem os ajustes em catalogo.ts e o id KIT (e saiu de venda em 28/11/2026: catalogo.kitAtivo). Os outros ficam na
+// tabela `produtos`. O principal (o primeiro em destaque) é o da página inicial (/) e do checkout sem ?produto=. Cada um tem
+// a página /p/<slug>, o checkout (/checkout?produto=<slug>) e o mesmo jeito de vender do kit: ofertas por
 // quantidade, o "monte o seu" (da maior oferta + 1 até o máximo, pelo preço por unidade) e o frete grátis a partir de
 // N unidades. O id de cada oferta é "q<quantidade>" (q1, q2, q5...).
 // Excluir não mexe nos pedidos antigos, mas é recusado enquanto houver pedido pago e ainda não enviado.
@@ -69,6 +70,12 @@ export async function buscar(slug: string, soAtivo = false): Promise<ProdutoBanc
   const p = await uma<ProdutoBanco>("select * from loja.produtos where slug = $1", [slug]);
   if (!p || (soAtivo && !p.ativo)) return null;
   return p;
+}
+
+/** O produto da página inicial: o primeiro ativo em destaque (pela ordem) ou, sem destaque, o primeiro ativo. */
+export async function principal(): Promise<ProdutoBanco | null> {
+  const ativos = await listar(true);
+  return ativos.find((p) => p.destaque) ?? ativos[0] ?? null;
 }
 
 export function titulo(p: Pick<ProdutoBanco, "unidade" | "unidade_plural">, quantidade: number): string {
@@ -208,16 +215,17 @@ function item(
   };
 }
 
-/** A vitrine: o kit de lâminas e os produtos ativos, com destaque, categoria, selo e vendas. */
+/** A vitrine: os produtos ativos (e o kit de lâminas, se ainda estiver à venda), com destaque, categoria, selo e vendas. */
 export async function vitrine(): Promise<ItemVitrine[]> {
-  const [nVendidos, versoes, kit, ofertasKit, v, produtos, saldos] = await Promise.all([
+  const [nVendidos, versoes, kit, ofertasKit, v, produtos, saldos, kitAtivo] = await Promise.all([
     vendidos(), versoesDasFotos(), catalogo.produto(), catalogo.ofertas(), catalogo.vitrineKit(), listar(), estoque.disponiveis(),
+    catalogo.kitAtivo(),
   ]);
-  const itens = [
-    item(KIT, kit.nome, kit.chamada || `${kit.aparelhos} aparelho + ${kit.refis} refis por kit`, await catalogo.urlFoto(), "/",
-      ofertasKit, "kit", v.destaque, v.categoria, v.selo, nVendidos.get(KIT) ?? 0, await catalogo.freteGratisAPartir(),
-      `/checkout?oferta=${await catalogo.ofertaPadrao()}`, estoque.disponivelDe(saldos, KIT)),
-  ];
+  const itens: ItemVitrine[] = [];
+  if (kitAtivo)
+    itens.push(item(KIT, kit.nome, kit.chamada || `${kit.aparelhos} aparelho + ${kit.refis} refis por kit`, await catalogo.urlFoto(),
+      "/checkout", ofertasKit, "kit", v.destaque, v.categoria, v.selo, nVendidos.get(KIT) ?? 0, await catalogo.freteGratisAPartir(),
+      `/checkout?oferta=${await catalogo.ofertaPadrao()}`, estoque.disponivelDe(saldos, KIT)));
   for (const p of produtos) {
     const lista = ofertas(p);
     itens.push(item(p.slug, p.nome, p.chamada || "", urlDaFoto(p.slug, versoes), `/p/${p.slug}`, lista, p.unidade,
@@ -308,7 +316,7 @@ const JSONS = new Set(["ofertas", "montar"]);
 /** Cria (slug null) ou altera um produto. Devolve o produto gravado. */
 export async function salvar(dados: Record<string, any>, slug: string | null, email: string | null): Promise<ProdutoBanco> {
   const valores = conferir(dados) as Record<string, any>;
-  // Sem SKU, a loja gera (WLF-CAB-POMA-001); com SKU, ele não pode ser de outro produto.
+  // Sem SKU, a loja gera (RFH-CAB-POMA-001); com SKU, ele não pode ser de outro produto.
   if (!valores.sku) valores.sku = await sku.proximo(valores.nome, valores.categoria, (await cfg()).SKU_PREFIXO);
   const dono = await uma<{ slug: string; nome: string }>("select slug, nome from loja.produtos where sku = $1", [valores.sku]);
   if (dono && dono.slug !== slug) throw new ErroProduto(`O SKU ${valores.sku} já é do produto “${dono.nome}”.`);

@@ -297,7 +297,7 @@ export function PaginaCheckout({ loja, vitrine: v }: { loja: Loja; vitrine: Vitr
                     <label
                       key={o.tipo}
                       className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition ${
-                        o.tipo === freteTipo ? "border-laranja bg-laranja/10" : "border-linha-2 hover:bg-white/[.03]"
+                        o.tipo === freteTipo ? "border-laranja bg-laranja/10" : "border-linha-2 hover:bg-fundo-2"
                       }`}
                     >
                       <span className="flex items-center gap-3">
@@ -656,7 +656,7 @@ function CartaoMontar({ vitrine: v, kits, ativa, aoEscolher }: { vitrine: Vitrin
         }
       }}
       className={`relative flex cursor-pointer flex-col items-start gap-1 rounded-2xl border p-4 text-left transition ${
-        ativa ? "border-laranja bg-laranja/10 shadow-[0_10px_30px_-12px_rgba(255,106,19,.6)]" : "border-dashed border-linha-2 hover:bg-white/[.03]"
+        ativa ? "border-laranja bg-laranja/10 shadow-[0_10px_30px_-14px_var(--color-laranja)]" : "border-dashed border-linha-2 hover:bg-fundo-2"
       }`}
     >
       <span className="font-display text-2xl leading-none font-extrabold uppercase">Monte o seu</span>
@@ -706,11 +706,11 @@ function CartaoOferta({ oferta: o, vitrine: v, ativa, onClick }: { oferta: Ofert
       aria-checked={ativa}
       onClick={onClick}
       className={`relative flex flex-col items-start gap-1 rounded-2xl border p-4 text-left transition ${
-        ativa ? "border-laranja bg-laranja/10 shadow-[0_10px_30px_-12px_rgba(255,106,19,.6)]" : "border-linha-2 hover:bg-white/[.03]"
+        ativa ? "border-laranja bg-laranja/10 shadow-[0_10px_30px_-14px_var(--color-laranja)]" : "border-linha-2 hover:bg-fundo-2"
       }`}
     >
       {o.selo && (
-        <span className="absolute -top-2.5 right-3 rounded-full bg-laranja px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-black">
+        <span className="absolute -top-2.5 right-3 rounded-full bg-laranja px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-fundo">
           {o.selo}
         </span>
       )}

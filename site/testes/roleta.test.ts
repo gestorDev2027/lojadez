@@ -62,7 +62,7 @@ describe("roleta", () => {
   it("gira, devolve o mesmo cupom para o mesmo navegador e o cupom vale só a partir do mínimo", async () => {
     const primeira = await girar();
     expect(primeira.status).toBe(200);
-    expect(primeira.dados.codigo).toMatch(/^LOBO-[A-Z2-9]{6}$/);
+    expect(primeira.dados.codigo).toMatch(/^RAFAH-[A-Z2-9]{6}$/);
     expect([200, 300, 400]).toContain(primeira.dados.valor_centavos);
     expect(primeira.dados).toMatchObject({ minimo_centavos: 4000, origem: "roleta" });
     expect(primeira.cabecalhos.get("set-cookie")).toContain("HttpOnly");

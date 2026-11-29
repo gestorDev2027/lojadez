@@ -2,7 +2,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { limparCache } from "../src/servidor/catalogo";
 import { esquecer } from "../src/servidor/config";
-import { configDaLanding } from "../src/servidor/loja";
 import { GET as rotaLoja } from "../src/pages/api/loja";
 import { GET as rotaVitrine } from "../src/pages/api/vitrine";
 import { GET as rotaProduto } from "../src/pages/api/produtos/[slug]";
@@ -52,7 +51,7 @@ describe("catálogo e produtos", () => {
   it("o resumo da loja traz o kit com as ofertas padrão e o desconto do Pix", async () => {
     const { status, dados } = await chamar(rotaLoja);
     expect(status).toBe(200);
-    expect(dados.nome).toBe("Wolf & Co");
+    expect(dados.nome).toBe("Rafah");
     expect(dados.ofertas.map((o: any) => o.id)).toEqual(["kit1", "kit2", "kit3"]);
     expect(dados.ofertas[1].descricao).toBe("Kit Barbeador 3 Lâminas - 2 Kits (2 aparelhos + 38 refis)");
     expect(dados.oferta_padrao).toBe("kit2");
@@ -89,10 +88,6 @@ describe("catálogo e produtos", () => {
     expect(loja.ofertas[0].preco_centavos).toBe(2190);
     expect(loja.oferta_padrao).toBe("kit1"); // a padrão (kit2) saiu
     expect(loja.frete_gratis_a_partir).toBe(0);
-
-    const landing = await configDaLanding();
-    expect(landing.produto).toMatchObject({ nome: "Kit Wolf", refis: 22 });
-    expect(landing.ofertas[0]).toMatchObject({ id: "kit1", preco: 21.9, checkoutUrl: "/checkout?oferta=kit1" });
   });
 
   it("a foto do kit: confere o tipo e serve com versão", async () => {

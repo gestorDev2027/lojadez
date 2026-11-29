@@ -76,6 +76,7 @@ type OfertaPedido = catalogo.Oferta & {
 async function oferta(ofertaId: unknown, produtoId: unknown): Promise<OfertaPedido> {
   const id = String(produtoId ?? "").trim();
   if (!id || id === produtos.KIT) {
+    if (!(await catalogo.kitAtivo())) throw new ErroPedido("Este produto não está mais à venda.");
     const o = await catalogo.oferta(String(ofertaId ?? ""));
     if (!o) throw new ErroPedido("Escolha um dos kits.");
     return { ...o, produto_id: null, sku: (await cfg()).PRODUTO.sku, descricao: await catalogo.descricaoOferta(o), medidas: null };
