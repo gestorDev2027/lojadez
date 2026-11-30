@@ -24,12 +24,12 @@ const FILTROS: { valor: string; rotulo: string; situacoes: string[] }[] = [
 
 const SITUACOES: Record<string, { rotulo: string; cor: string }> = {
   pago: { rotulo: "Pago", cor: "bg-ok/15 text-ok" },
-  aguardando_pagamento: { rotulo: "Aguardando pagamento", cor: "bg-amber-400/15 text-amber-300" },
-  enviado: { rotulo: "Enviado", cor: "bg-sky-400/15 text-sky-300" },
-  cancelado: { rotulo: "Cancelado", cor: "bg-white/10 text-suave" },
-  pagamento_divergente: { rotulo: "Valor divergente", cor: "bg-red-400/15 text-red-300" },
-  reembolso_pendente: { rotulo: "Reembolso pendente", cor: "bg-amber-400/15 text-amber-300" },
-  reembolsado: { rotulo: "Reembolsado", cor: "bg-white/10 text-tinta-2" },
+  aguardando_pagamento: { rotulo: "Aguardando pagamento", cor: "bg-aviso/15 text-aviso" },
+  enviado: { rotulo: "Enviado", cor: "bg-info/15 text-info" },
+  cancelado: { rotulo: "Cancelado", cor: "bg-linha text-suave" },
+  pagamento_divergente: { rotulo: "Valor divergente", cor: "bg-alerta/15 text-alerta" },
+  reembolso_pendente: { rotulo: "Reembolso pendente", cor: "bg-aviso/15 text-aviso" },
+  reembolsado: { rotulo: "Reembolsado", cor: "bg-linha text-tinta-2" },
 };
 
 type Aba =
@@ -37,11 +37,11 @@ type Aba =
   | "configuracoes" | "acessos" | "conta";
 
 // Cada aba aparece só para quem tem a permissão dela (null = todos). Quem confere de verdade é cada rota no servidor.
+// O kit de barbear é da loja antiga (Wolf): fica no fim, para religar se precisar.
 // "admin": o grupo de baixo do menu (Configurações, Usuários e acessos, Minha conta), com título próprio.
 const MENU: { id: Aba; rotulo: string; icone: string; permissao: string | null; breve?: boolean; admin?: boolean }[] = [
   { id: "visao", rotulo: "Visão geral", permissao: "visao", icone: "M4 13h6V4H4zM14 20h6V11h-6zM4 20h6v-3H4zM14 7h6V4h-6z" },
   { id: "pedidos", rotulo: "Pedidos", permissao: "pedidos", icone: "M6 3h12l2 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7zM4 7h16M9 11h6" },
-  { id: "produto", rotulo: "Kit de lâminas", permissao: "produtos", icone: "M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10" },
   { id: "produtos", rotulo: "Produtos", permissao: "produtos", icone: "M3 9h18l-2 11H5zM8 9V6a4 4 0 0 1 8 0v3" },
   { id: "estoque", rotulo: "Estoque", permissao: "estoque", icone: "M3 21V8l9-5 9 5v13M3 21h18M7 21v-8h10v8M7 17h10" },
   { id: "afiliados", rotulo: "Afiliados", permissao: "afiliados", icone: "M16 11a4 4 0 1 0-8 0M4 21a8 8 0 0 1 16 0" },
@@ -49,6 +49,7 @@ const MENU: { id: Aba; rotulo: string; icone: string; permissao: string | null; 
   { id: "cupons", rotulo: "Cupons", permissao: "cupons", icone: "M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 0 0-4V4H3zM10 4v16" },
   { id: "financeiro", rotulo: "Financeiro", permissao: "financeiro", icone: "M4 19V5M4 19h16M8 15l4-4 3 3 5-6" },
   { id: "integracoes", rotulo: "Integrações", permissao: "integracoes", icone: "M9 7V3M15 7V3M7 7h10v5a5 5 0 0 1-10 0zM12 17v4" },
+  { id: "produto", rotulo: "Kit de barbear (antigo)", permissao: "produtos", icone: "M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10" },
   { id: "configuracoes", rotulo: "Configurações", permissao: "configuracoes", admin: true, icone: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 1-2-1V5h-4v2l-2 1-2-1-2 4 2 1v0l-2 1 2 4 2-1 2 1v2h4v-2l2-1 2 1 2-4z" },
   { id: "acessos", rotulo: "Usuários e acessos", permissao: "acessos", admin: true, icone: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4" },
   { id: "conta", rotulo: "Minha conta", permissao: null, admin: true, icone: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
@@ -134,15 +135,15 @@ export function PaginaVendedor() {
                   onClick={() => !m.breve && setAba(m.id)}
                   className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition lg:py-2 ${
                     ativo
-                      ? "bg-laranja text-black shadow-[0_8px_24px_-12px_rgba(255,106,19,.8)]"
+                      ? "bg-laranja text-fundo shadow-[0_8px_24px_-12px_var(--color-laranja)]"
                       : m.breve
                         ? "cursor-default text-suave/70"
-                        : "text-tinta-2 hover:bg-white/[.05] hover:text-tinta"
+                        : "text-tinta-2 hover:bg-fundo-2 hover:text-tinta"
                   }`}
                 >
                   <Icone d={m.icone} />
                   <span className="whitespace-nowrap">{m.rotulo}</span>
-                  {m.breve && <span className="ml-auto rounded-full bg-white/[.06] px-2 py-0.5 font-mono text-[10px] text-suave">em breve</span>}
+                  {m.breve && <span className="ml-auto rounded-full bg-fundo-2 px-2 py-0.5 font-mono text-[10px] text-suave">em breve</span>}
                   </button>
                 </Fragment>
               );
@@ -152,7 +153,7 @@ export function PaginaVendedor() {
             <p className="truncate px-2 font-mono text-xs text-suave" title={quem}>
               {quem}
             </p>
-            <button type="button" onClick={encerrar} className="mt-2 w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-tinta-2 hover:bg-white/[.05]">
+            <button type="button" onClick={encerrar} className="mt-2 w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-tinta-2 hover:bg-fundo-2">
               Sair
             </button>
           </div>
@@ -259,7 +260,7 @@ const COLUNAS_PEDIDOS: ColunaTabela<PedidoVendedor>[] = [
       p.codigo_rastreio ? (
         <span className="font-mono text-xs">{p.codigo_rastreio}</span>
       ) : p.situacao === "pago" ? (
-        <span className="text-xs text-amber-300">{p.envio_erro ? "Envio falhou" : "Criar envio"}</span>
+        <span className="text-xs text-aviso">{p.envio_erro ? "Envio falhou" : "Criar envio"}</span>
       ) : (
         <span className="text-suave">—</span>
       ),
@@ -340,7 +341,7 @@ function AbaPedidos({
                   aria-selected={filtro === f.valor}
                   type="button"
                   onClick={() => setFiltro(f.valor)}
-                  className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold ${filtro === f.valor ? "bg-laranja text-black" : "text-tinta-2 hover:text-tinta"}`}
+                  className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold ${filtro === f.valor ? "bg-laranja text-fundo" : "text-tinta-2 hover:text-tinta"}`}
                 >
                   {f.rotulo} <span className="font-mono text-[11px] opacity-70">{contagem(f)}</span>
                 </button>
@@ -352,7 +353,7 @@ function AbaPedidos({
 
       {/* O pedido aberto, num painel à direita */}
       {aberto && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-black/50 backdrop-blur-[2px]" onClick={() => aoAbrir(null)}>
+        <div className="fixed inset-0 z-40 flex justify-end bg-tinta/40 backdrop-blur-[2px]" onClick={() => aoAbrir(null)}>
           <div
             role="dialog"
             aria-modal="true"
@@ -440,8 +441,8 @@ function Reembolso({ pedido: p, senha, aoMudar }: { pedido: PedidoVendedor; senh
 
   if (p.situacao === "reembolso_pendente")
     return (
-      <div className="grid gap-2 rounded-xl border border-amber-400/40 bg-amber-400/[.06] p-3 text-sm">
-        <p className="font-bold text-amber-300">Reembolso pendente: {reais(p.reembolso_centavos ?? 0)}</p>
+      <div className="grid gap-2 rounded-xl border border-aviso/40 bg-aviso/[.06] p-3 text-sm">
+        <p className="font-bold text-aviso">Reembolso pendente: {reais(p.reembolso_centavos ?? 0)}</p>
         <p className="text-tinta-2">{p.reembolso_motivo}</p>
         {aviso && <p className="text-tinta-2">{aviso}</p>}
         <ol className="ml-4 list-decimal space-y-1 text-tinta-2">
@@ -471,7 +472,7 @@ function Reembolso({ pedido: p, senha, aoMudar }: { pedido: PedidoVendedor; senh
           </a>
         )}
         <label className="flex items-start gap-2 text-tinta-2">
-          <input type="checkbox" className="mt-1 accent-[#FF5A00]" checked={voltou} onChange={(e) => setVoltou(e.target.checked)} />
+          <input type="checkbox" className="mt-1 accent-laranja" checked={voltou} onChange={(e) => setVoltou(e.target.checked)} />
           <span>
             O produto voltou para mim (o cliente devolveu): somar de novo ao estoque.
             <span className="block text-xs text-suave">Se o pacote nem chegou a sair, o estoque já voltou sozinho.</span>
@@ -498,12 +499,12 @@ function Reembolso({ pedido: p, senha, aoMudar }: { pedido: PedidoVendedor; senh
   if (p.situacao !== "pago" && p.situacao !== "enviado") return null;
   if (!aberto)
     return (
-      <button type="button" onClick={() => setAberto(true)} className="justify-self-start text-sm font-medium text-red-300 hover:underline">
+      <button type="button" onClick={() => setAberto(true)} className="justify-self-start text-sm font-medium text-alerta hover:underline">
         Cancelar e reembolsar
       </button>
     );
   return (
-    <div className="grid gap-3 rounded-xl border border-red-400/40 bg-red-400/[.05] p-3 text-sm">
+    <div className="grid gap-3 rounded-xl border border-alerta/40 bg-alerta/[.05] p-3 text-sm">
       <p className="font-bold">Cancelar e reembolsar</p>
       <p className="text-tinta-2">
         O dinheiro volta pela InfinitePay (no app dela). Aqui o pedido fica como “Reembolso pendente”, a comissão do afiliado sai e
@@ -553,7 +554,7 @@ function CartaoPedido({ pedido: p, senha, aoMudar }: { pedido: PedidoVendedor; s
   const [erro, setErro] = useState("");
   const [copiado, setCopiado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
-  const situacao = SITUACOES[p.situacao] ?? { rotulo: p.situacao, cor: "bg-white/10" };
+  const situacao = SITUACOES[p.situacao] ?? { rotulo: p.situacao, cor: "bg-linha" };
   const endereco = [
     p.nome,
     `${p.rua}, ${p.numero}${p.complemento ? ` - ${p.complemento}` : ""}`,
@@ -658,7 +659,7 @@ function CartaoPedido({ pedido: p, senha, aoMudar }: { pedido: PedidoVendedor; s
             </span>
           </p>
           {!p.loggi_key && p.envio_erro && (
-            <p role="alert" className="rounded-lg bg-amber-400/10 px-3 py-2 text-sm text-amber-300">
+            <p role="alert" className="rounded-lg bg-aviso/10 px-3 py-2 text-sm text-aviso">
               O envio automático falhou: {p.envio_erro} Confira e crie o envio à mão.
             </p>
           )}

@@ -152,7 +152,7 @@ def test_ia_textos_e_foto(cliente, monkeypatch):
     png = b"\x89PNG\r\n\x1a\n" + b"0" * 100
     cliente.put("/api/vendedor/produtos/pomada-modeladora-matte/foto", content=png,
                 headers={**VENDEDOR, "Content-Type": "image/png"})
-    r = cliente.post("/api/vendedor/ia/foto", json={"produto": "pomada-modeladora-matte", "estilo": "wolf"}, headers=VENDEDOR)
+    r = cliente.post("/api/vendedor/ia/foto", json={"produto": "pomada-modeladora-matte", "estilo": "rafah"}, headers=VENDEDOR)
     assert r.status_code == 200 and base64.b64decode(r.json()["dados"]) == b"\x89PNGnova"
     modelo, corpo = pedidos_ao_gemini[-1]
     assert modelo == config.GEMINI_MODELO_IMAGEM and corpo["contents"][0]["parts"][0]["inline_data"]["mime_type"] == "image/png"

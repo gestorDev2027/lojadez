@@ -161,7 +161,7 @@ export function AbaFinanceiro({ senha, aoIrPara }: { senha: string; aoIrPara: (a
 
 function Aviso({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
+    <p className="rounded-2xl border border-aviso/30 bg-aviso/10 px-4 py-3 text-sm text-aviso">
       <span aria-hidden className="mr-2">⚠</span>
       {children}
     </p>
@@ -170,7 +170,7 @@ function Aviso({ children }: { children: ReactNode }) {
 
 function Painel({ titulo, extra, children }: { titulo: string; extra?: ReactNode; children: ReactNode }) {
   return (
-    <section className="min-w-0 rounded-2xl border border-linha bg-fundo-2/90 p-4">
+    <section className="min-w-0 rounded-2xl border border-linha bg-cartao p-4">
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-mono text-[11px] font-bold tracking-[.14em] text-tinta-2 uppercase">{titulo}</h2>
         {extra}
@@ -245,7 +245,7 @@ function Demonstrativo({ dados }: { dados: Financeiro }) {
               {l.tipo === "menos" ? "− " : l.tipo === "mais" ? "+ " : l.tipo === "detalhe" ? "↳ " : "= "}
               {l.rotulo}
             </dt>
-            <dd className={`font-mono ${l.tipo === "total" ? (l.valor < 0 ? "text-red-300" : "text-tinta") : l.valor < 0 ? "text-tinta-2" : ""}`}>
+            <dd className={`font-mono ${l.tipo === "total" ? (l.valor < 0 ? "text-alerta" : "text-tinta") : l.valor < 0 ? "text-tinta-2" : ""}`}>
               {reais(Math.abs(l.valor))}
             </dd>
           </div>
@@ -266,7 +266,7 @@ function Serie({ dados }: { dados: Financeiro }) {
       extra={
         <span className="flex items-center gap-3 font-mono text-[11px] text-suave">
           <span className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-sm bg-zinc-500" /> receita
+            <span className="size-2.5 rounded-sm bg-suave" /> receita
           </span>
           <span className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-sm bg-laranja" /> resultado
@@ -281,9 +281,9 @@ function Serie({ dados }: { dados: Financeiro }) {
             className="group relative flex h-full min-w-0 flex-1 items-end justify-center"
             title={`${rotuloSerie(s.chave, dados.agrupamento)} · receita ${reais(s.receita)} · resultado ${reais(s.resultado)} · ${s.pedidos} pedido(s)`}
           >
-            <span className="absolute bottom-0 w-full rounded-t bg-zinc-600/80 group-hover:bg-zinc-500" style={{ height: `${(s.receita / maior) * 100}%` }} />
+            <span className="absolute bottom-0 w-full rounded-t bg-suave/80 group-hover:bg-suave" style={{ height: `${(s.receita / maior) * 100}%` }} />
             <span
-              className={`absolute bottom-0 w-[55%] rounded-t ${s.resultado < 0 ? "bg-red-400" : "bg-gradient-to-t from-laranja-3 to-laranja-2"}`}
+              className={`absolute bottom-0 w-[55%] rounded-t ${s.resultado < 0 ? "bg-alerta" : "bg-gradient-to-t from-laranja-3 to-laranja-2"}`}
               style={{ height: `${s.resultado ? Math.max(1.5, (Math.abs(s.resultado) / maior) * 100) : 0}%` }}
             />
           </div>
@@ -325,12 +325,12 @@ function PorProduto({ dados }: { dados: Financeiro }) {
                 <tr key={p.id} className="border-t border-linha">
                   <td className="py-2.5 pr-3">
                     {p.nome}
-                    {!p.tem_custo && <span className="ml-2 rounded-full bg-amber-400/15 px-2 py-0.5 font-mono text-[10px] text-amber-300">sem custo</span>}
+                    {!p.tem_custo && <span className="ml-2 rounded-full bg-aviso/15 px-2 py-0.5 font-mono text-[10px] text-aviso">sem custo</span>}
                   </td>
                   <td className="py-2.5 text-right font-mono">{p.pedidos}</td>
                   <td className="py-2.5 text-right font-mono">{reais(p.receita)}</td>
                   <td className="py-2.5 text-right font-mono text-tinta-2">{reais(p.custos)}</td>
-                  <td className={`py-2.5 text-right font-mono font-bold ${p.resultado < 0 ? "text-red-300" : ""}`}>{reais(p.resultado)}</td>
+                  <td className={`py-2.5 text-right font-mono font-bold ${p.resultado < 0 ? "text-alerta" : ""}`}>{reais(p.resultado)}</td>
                   <td className="py-2.5 text-right font-mono">{pct(p.margem_pct)}</td>
                 </tr>
               ))}
@@ -357,7 +357,7 @@ function PorForma({ dados, aoIrPara }: { dados: Financeiro; aoIrPara: (aba: "con
       ) : (
         <ul className="grid gap-2 text-sm">
           {dados.por_forma.map((f) => (
-            <li key={f.id} className="flex items-center justify-between gap-3 rounded-xl bg-white/[.03] px-3 py-2">
+            <li key={f.id} className="flex items-center justify-between gap-3 rounded-xl bg-fundo-2 px-3 py-2">
               <span>
                 <strong>{f.nome}</strong>
                 <span className="block font-mono text-[11px] text-suave">
@@ -393,7 +393,7 @@ function Comissoes({ dados, aoIrPara }: { dados: Financeiro; aoIrPara: (aba: "re
           { rotulo: "Repassadas", valor: c.repassadas, cor: "text-ok" },
           { rotulo: "A pagar", valor: c.a_pagar, cor: c.a_pagar ? "text-laranja-2" : "" },
         ].map((x) => (
-          <div key={x.rotulo} className="rounded-xl bg-white/[.03] px-2 py-3">
+          <div key={x.rotulo} className="rounded-xl bg-fundo-2 px-2 py-3">
             <p className="font-mono text-[10px] tracking-wider text-suave uppercase">{x.rotulo}</p>
             <p className={`mt-1 font-mono font-bold ${x.cor}`}>{reais(x.valor)}</p>
           </div>
@@ -432,7 +432,7 @@ const COLUNAS: ColunaTabela<LinhaPedido>[] = [
     rotulo: "Resultado",
     direita: true,
     valor: (l) => l.resultado / 100,
-    render: (l) => <span className={`font-mono font-bold ${l.resultado < 0 ? "text-red-300" : ""}`}>{reais(l.resultado)}</span>,
+    render: (l) => <span className={`font-mono font-bold ${l.resultado < 0 ? "text-alerta" : ""}`}>{reais(l.resultado)}</span>,
   },
 ];
 

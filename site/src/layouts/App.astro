@@ -1,7 +1,7 @@
 ---
 // As páginas do app React (checkout, obrigado e vendedor). O React roda no navegador; o servidor
 // manda pronto o que o Google e as prévias de link (WhatsApp, Instagram) leem: título, descrição, foto e preço.
-// O tema: "loja" (o claro da Rafah, para o cliente) ou "painel" (o escuro, da área do vendedor).
+// O tema é o da Rafah (claro) em todas: no checkout, no obrigado e no painel do vendedor.
 import { App } from "../app/App";
 import { cfg } from "../servidor/config";
 import Fontes from "../components/Fontes.astro";
@@ -13,9 +13,8 @@ type Props = {
   imagem?: string; // caminho da foto (/produto/foto?v=...)
   precoCentavos?: number;
   indexar?: boolean;
-  tema?: "loja" | "painel";
 };
-const { titulo, descricao, imagem, precoCentavos, indexar = false, tema = "loja" } = Astro.props;
+const { titulo, descricao, imagem, precoCentavos, indexar = false } = Astro.props;
 const nomeLoja = (await cfg()).LOJA_NOME;
 const tituloCompleto = titulo ? `${titulo} · ${nomeLoja}` : nomeLoja;
 const base = Astro.url.origin;
@@ -23,11 +22,11 @@ const foto = imagem ? new URL(imagem, base).href : undefined;
 ---
 
 <!doctype html>
-<html lang="pt-BR" class={tema === "loja" ? "tema-rafah" : undefined}>
+<html lang="pt-BR" class="tema-rafah">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content={tema === "loja" ? "#fff8f0" : "#0b0b0b"} />
+    <meta name="theme-color" content="#fff8f0" />
     {!indexar && <meta name="robots" content="noindex" />}
     {indexar && <link rel="canonical" href={new URL(Astro.url.pathname, base).href} />}
     {descricao && <meta name="description" content={descricao} />}
@@ -40,7 +39,7 @@ const foto = imagem ? new URL(imagem, base).href : undefined;
     {precoCentavos !== undefined && <meta property="product:price:currency" content="BRL" />}
     {indexar && <meta name="twitter:card" content="summary_large_image" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <Fontes painel={tema === "painel"} />
+    <Fontes />
     <title>{tituloCompleto}</title>
   </head>
   <body>

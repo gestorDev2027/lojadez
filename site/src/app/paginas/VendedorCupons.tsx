@@ -34,10 +34,10 @@ const dataBr = (iso: string | null) => (iso ? iso.split("-").reverse().join("/")
 const validade = (c: Cupom) => (c.inicio || c.fim ? `${c.inicio ? dataBr(c.inicio) : "já"} → ${c.fim ? dataBr(c.fim) : "sem fim"}` : "Sempre");
 function situacao(c: Cupom) {
   const hoje = new Date().toISOString().slice(0, 10);
-  if (!c.ativo) return { rotulo: "Desligado", cor: "bg-white/10 text-suave" };
-  if (c.fim && hoje > c.fim) return { rotulo: "Vencido", cor: "bg-white/10 text-suave" };
-  if (c.inicio && hoje < c.inicio) return { rotulo: "Agendado", cor: "bg-sky-400/15 text-sky-300" };
-  if (c.limite_usos && c.usos >= c.limite_usos) return { rotulo: "Esgotado", cor: "bg-amber-400/15 text-amber-300" };
+  if (!c.ativo) return { rotulo: "Desligado", cor: "bg-linha text-suave" };
+  if (c.fim && hoje > c.fim) return { rotulo: "Vencido", cor: "bg-linha text-suave" };
+  if (c.inicio && hoje < c.inicio) return { rotulo: "Agendado", cor: "bg-info/15 text-info" };
+  if (c.limite_usos && c.usos >= c.limite_usos) return { rotulo: "Esgotado", cor: "bg-aviso/15 text-aviso" };
   return { rotulo: "Valendo", cor: "bg-ok/15 text-ok" };
 }
 
@@ -126,7 +126,7 @@ export function AbaCupons({ senha }: { senha: string }) {
       {lista === null ? (
         <p className="text-suave">Carregando…</p>
       ) : lista.length === 0 ? (
-        <section className="grid justify-items-center gap-3 rounded-2xl border border-linha bg-fundo-2/90 p-8 text-center">
+        <section className="grid justify-items-center gap-3 rounded-2xl border border-linha bg-cartao p-8 text-center">
           <p className="text-suave">Nenhum cupom ainda.</p>
           <button type="button" onClick={() => setEditando("novo")} className="btn-laranja px-5 py-2.5 text-sm">
             Criar o primeiro
@@ -221,7 +221,7 @@ function EditorCupom({ senha, cupom, aoVoltar }: { senha: string; cupom: Cupom |
           </p>
         )}
       </div>
-      <section className="grid gap-4 rounded-2xl border border-linha bg-fundo-2/90 p-5">
+      <section className="grid gap-4 rounded-2xl border border-linha bg-cartao p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo rotulo="Código" dica={cupom ? "O código não muda." : "Vazio: a loja gera um. Letras, números e hífens."}>
             <div className="flex gap-2">

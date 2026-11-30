@@ -46,7 +46,7 @@ GRUPOS = {
 }
 
 CAMPOS: tuple[Campo, ...] = (
-    Campo("LOJA_NOME", "Nome da loja", "loja", padrao="Wolf & Co"),
+    Campo("LOJA_NOME", "Nome da loja", "loja", padrao="Rafah"),
     Campo("SITE_URL", "Endereço do site", "loja", "url", "http://localhost:8000",
           "Sem a barra no fim. A InfinitePay manda o cliente de volta para cá; o aviso de pagamento só vem com https."),
     Campo("LOJA_WHATSAPP", "WhatsApp", "loja", "digitos", "5511970364501", "Com 55 e o DDD, só números.",
@@ -157,6 +157,9 @@ def do_ambiente(chave: str) -> str | None:
     return valor or None
 
 
+NOMES_ANTIGOS = ("wolf & co", "wolf & co.", "wolf and co", "wolf&co")
+
+
 def aplicar(sobrepor: dict | None = None) -> None:
     """Recalcula a configuração: o que veio do banco (`sobrepor`) vale sobre o .env, que vale sobre o padrão."""
     sobrepor = sobrepor or {}
@@ -167,7 +170,9 @@ def aplicar(sobrepor: dict | None = None) -> None:
         return do_ambiente(chave) or POR_CHAVE[chave].padrao
 
     g = globals()
-    g["LOJA_NOME"] = v("LOJA_NOME")
+    # O banco ainda guarda o nome da loja antiga: ele não vale mais (o mesmo de site/src/servidor/config.ts).
+    nome = v("LOJA_NOME")
+    g["LOJA_NOME"] = POR_CHAVE["LOJA_NOME"].padrao if nome.lower() in NOMES_ANTIGOS else nome
     g["SITE_URL"] = v("SITE_URL").rstrip("/")
     g["LOJA_WHATSAPP"] = _digitos(v("LOJA_WHATSAPP"))
     g["LOJA_PROMO_ATE"] = v("LOJA_PROMO_ATE")

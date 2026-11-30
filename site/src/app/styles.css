@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
-/* O tema escuro (o da antiga Wolf & Co, que hoje fica só no painel do vendedor): fundo #0B0B0B, cartões #141414, borda
-   #262626, laranja #FF5A00 (compra, preço, selos) e branco. Títulos em Bebas Neue, texto em Inter. As páginas do cliente
-   usam o tema da Rafah (.tema-rafah, logo abaixo), com os mesmos nomes de cor. */
+/* O tema escuro (o da antiga Wolf & Co): fundo #0B0B0B, cartões #141414, borda #262626, laranja #FF5A00 e branco.
+   Títulos em Bebas Neue, texto em Inter. Hoje todas as páginas (a loja e o painel do vendedor) usam o tema da Rafah
+   (.tema-rafah, logo abaixo), com os mesmos nomes de cor; este fica só de base. */
 @theme {
   --color-fundo: #0b0b0b;
   --color-fundo-2: #101010;
@@ -18,6 +18,8 @@
   --color-aco: #a9b8c8; /* azul-aço: os detalhes de confiança (o laranja fica só na compra) */
   --color-ok: #4ade80;
   --color-alerta: #fca5a5;
+  --color-aviso: #fcd34d; /* âmbar: pendências e avisos */
+  --color-info: #7dd3fc; /* azul-claro: situações neutras (ex.: pedido enviado) */
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Bebas Neue", "Oswald", "Arial Narrow", Impact, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
@@ -27,7 +29,7 @@
 /* O tema da Rafah (28/11/2026), nas páginas do cliente (<html class="tema-rafah">): claro e calmo, pensado para famílias de
    crianças com TEA. Creme de fundo, azul-marinho no texto, azul na compra (com texto branco: contraste AA), lilás nos
    detalhes de confiança e o arco-íris só no símbolo. Títulos em Fredoka, texto em Nunito, sem brilho piscando nos botões.
-   O painel do vendedor continua com o tema escuro (os mesmos nomes de cor, outros valores). */
+   Vale também no painel do vendedor (29/11/2026). */
 .tema-rafah {
   --color-fundo: #fff8f0;
   --color-fundo-2: #fff1e4;
@@ -43,6 +45,8 @@
   --color-aco: #7b62c9;
   --color-ok: #23904f;
   --color-alerta: #c2412f;
+  --color-aviso: #9a5b00;
+  --color-info: #1f6fa8;
   --font-sans: "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Fredoka", "Nunito", ui-rounded, sans-serif;
   --font-mono: "Nunito", ui-sans-serif, system-ui, sans-serif;

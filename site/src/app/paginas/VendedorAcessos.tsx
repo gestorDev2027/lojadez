@@ -249,9 +249,9 @@ function LinhaAcesso({
           <p className="mt-1 flex flex-wrap gap-1.5">
             <span className="rounded-full bg-laranja/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-laranja-2">{rotuloPapel}</span>
             {!a.ativo ? (
-              <span className="rounded-full bg-red-400/15 px-2.5 py-0.5 font-mono text-[11px] text-red-300">Bloqueado</span>
+              <span className="rounded-full bg-alerta/15 px-2.5 py-0.5 font-mono text-[11px] text-alerta">Bloqueado</span>
             ) : !a.senha_criada ? (
-              <span className="rounded-full bg-amber-400/15 px-2.5 py-0.5 font-mono text-[11px] text-amber-300">Ainda não entrou</span>
+              <span className="rounded-full bg-aviso/15 px-2.5 py-0.5 font-mono text-[11px] text-aviso">Ainda não entrou</span>
             ) : (
               <span className="rounded-full bg-ok/15 px-2.5 py-0.5 font-mono text-[11px] text-ok">Ativo</span>
             )}
@@ -368,7 +368,7 @@ function BotaoAcao({ perigo, ...props }: { perigo?: boolean } & ButtonHTMLAttrib
       type="button"
       {...props}
       className={`rounded-full border px-3 py-1.5 font-bold disabled:opacity-50 ${
-        perigo ? "border-red-400/40 text-red-300 hover:border-red-400" : "border-linha-2 text-tinta-2 hover:border-laranja hover:text-tinta"
+        perigo ? "border-alerta/40 text-alerta hover:border-alerta" : "border-linha-2 text-tinta-2 hover:border-laranja hover:text-tinta"
       }`}
     />
   );

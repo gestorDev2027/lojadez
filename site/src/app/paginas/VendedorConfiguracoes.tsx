@@ -135,7 +135,7 @@ export function AbaConfiguracoes({ senha, aoSair }: { senha: string; aoSair: () 
           ))}
         </div>
 
-        <div className="sticky bottom-3 z-10 flex flex-wrap items-end gap-3 rounded-2xl border border-linha-2 bg-fundo-2/95 p-4 backdrop-blur">
+        <div className="sticky bottom-3 z-10 flex flex-wrap items-end gap-3 rounded-2xl border border-linha-2 bg-cartao/95 p-4 backdrop-blur">
           <label className="grid min-w-56 flex-1 gap-1.5 text-sm font-semibold">
             Confirmar com a senha
             <input

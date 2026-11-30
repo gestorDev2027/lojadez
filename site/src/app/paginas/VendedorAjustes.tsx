@@ -485,7 +485,7 @@ export function AbaIntegracoes({ senha }: { senha: string }) {
         aqui). O que não foi salvo lá vem do <code className="font-mono">.env</code>.
       </p>
       {dados.problemas.length > 0 && (
-        <ul className="grid gap-1 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-200">
+        <ul className="grid gap-1 rounded-2xl border border-aviso/30 bg-aviso/10 p-4 text-sm text-aviso">
           {dados.problemas.map((p) => (
             <li key={p}>⚠ {p}</li>
           ))}
@@ -529,7 +529,7 @@ export function AbaIntegracoes({ senha }: { senha: string }) {
             </button>
           </div>
           {teste && (
-            <div role="status" className={`mt-3 rounded-xl p-3 text-sm ${teste.ok ? "bg-ok/10 text-ok" : "bg-red-400/10 text-alerta"}`}>
+            <div role="status" className={`mt-3 rounded-xl p-3 text-sm ${teste.ok ? "bg-ok/10 text-ok" : "bg-alerta/10 text-alerta"}`}>
               {teste.ok ? (
                 <>
                   <p className="font-bold">
@@ -557,7 +557,7 @@ export function AbaIntegracoes({ senha }: { senha: string }) {
 
 export function Cartao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section className="rounded-[22px] border border-linha bg-fundo-2/80 p-5">
+    <section className="rounded-[22px] border border-linha bg-cartao p-5">
       <h2 className="mb-4 font-display text-2xl leading-none font-extrabold uppercase">{titulo}</h2>
       {children}
     </section>
@@ -578,7 +578,7 @@ function Estado({ rotulo, valor, ok }: { rotulo: string; valor: string; ok: bool
   return (
     <div className="flex items-start justify-between gap-3 border-b border-linha py-2 text-sm last:border-0">
       <span className="text-tinta-2">{rotulo}</span>
-      <span className={`text-right font-mono text-xs ${ok ? "text-ok" : "text-amber-300"}`}>
+      <span className={`text-right font-mono text-xs ${ok ? "text-ok" : "text-aviso"}`}>
         {ok ? "✓ " : "• "}
         {valor}
       </span>

@@ -61,10 +61,10 @@ type Visao = "vendas" | "liquida" | "pedidos";
 
 export const SITUACOES: Record<string, { rotulo: string; cor: string }> = {
   pago: { rotulo: "Pago", cor: "bg-ok/15 text-ok" },
-  aguardando_pagamento: { rotulo: "Aguardando", cor: "bg-amber-400/15 text-amber-300" },
-  enviado: { rotulo: "Enviado", cor: "bg-sky-400/15 text-sky-300" },
-  cancelado: { rotulo: "Cancelado", cor: "bg-white/10 text-suave" },
-  pagamento_divergente: { rotulo: "Divergente", cor: "bg-red-400/15 text-red-300" },
+  aguardando_pagamento: { rotulo: "Aguardando", cor: "bg-aviso/15 text-aviso" },
+  enviado: { rotulo: "Enviado", cor: "bg-info/15 text-info" },
+  cancelado: { rotulo: "Cancelado", cor: "bg-linha text-suave" },
+  pagamento_divergente: { rotulo: "Divergente", cor: "bg-alerta/15 text-alerta" },
 };
 
 const VISOES: { id: Visao; rotulo: string }[] = [
@@ -110,7 +110,7 @@ export function SeletorPeriodo({ periodo, aoMudar }: { periodo: Periodo; aoMudar
               setPeriodoId(a.id);
               aoMudar(atalho(a.id));
             }}
-            className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${periodoId === a.id ? "bg-white/10 text-tinta" : "text-suave hover:text-tinta"}`}
+            className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${periodoId === a.id ? "bg-linha text-tinta" : "text-suave hover:text-tinta"}`}
           >
             {a.rotulo}
           </button>
@@ -200,7 +200,7 @@ export function VisaoGeral({ senha, aoAbrirPedido }: { senha: string; aoAbrirPed
                 type="button"
                 aria-pressed={visao === v.id}
                 onClick={() => setVisao(v.id)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-bold ${visao === v.id ? "bg-laranja text-black" : "text-tinta-2 hover:text-tinta"}`}
+                className={`rounded-lg px-3 py-1.5 text-sm font-bold ${visao === v.id ? "bg-laranja text-fundo" : "text-tinta-2 hover:text-tinta"}`}
               >
                 {v.rotulo}
               </button>
@@ -361,9 +361,9 @@ function Indicadores({ dados }: { dados: Painel }) {
 }
 
 export function Cartao({ rotulo, valor, selo, tom, children }: { rotulo: string; valor: string; selo: string; tom: "ok" | "alerta" | "destaque" | "neutro"; children: ReactNode }) {
-  const cor = { ok: "bg-ok/15 text-ok", alerta: "bg-red-400/15 text-red-300", destaque: "bg-laranja/15 text-laranja-2", neutro: "bg-white/10 text-tinta-2" }[tom];
+  const cor = { ok: "bg-ok/15 text-ok", alerta: "bg-alerta/15 text-alerta", destaque: "bg-laranja/15 text-laranja-2", neutro: "bg-linha text-tinta-2" }[tom];
   return (
-    <section className="rounded-2xl border border-linha bg-fundo-2/90 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,.04)]">
+    <section className="rounded-2xl border border-linha bg-cartao p-4">
       <p className="font-mono text-[11px] font-bold tracking-[.14em] text-suave uppercase">{rotulo}</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
         <p className="text-3xl leading-none font-extrabold tracking-tight">{valor}</p>
@@ -401,13 +401,13 @@ export function Coluna({
 }) {
   const maior = useMemo(() => Math.max(1, ...grupos.map((g) => g.valor)), [grupos]);
   return (
-    <section className="relative rounded-2xl border border-linha bg-fundo-2/90 p-4">
+    <section className="relative rounded-2xl border border-linha bg-cartao p-4">
       {liga && (
         <span aria-hidden className="absolute top-12 -right-5 z-10 hidden h-0 w-5 border-t-2 border-dashed border-laranja/70 xl:block" />
       )}
       <header className="mb-3 flex items-center justify-between gap-3">
         <h2 className="flex min-w-0 items-center gap-2 font-mono text-[11px] font-bold tracking-[.14em] text-tinta-2 uppercase">
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-laranja font-sans text-xs text-black">{numero}</span>
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-laranja font-sans text-xs text-fundo">{numero}</span>
           <span className="truncate">{titulo}</span>
         </h2>
         <span className="shrink-0 font-mono text-[11px] text-suave">total {total}</span>
@@ -426,13 +426,13 @@ export function Coluna({
                   aria-pressed={ativo}
                   title={`${g.pedidos} ${g.pedidos === 1 ? "pedido" : "pedidos"} · ${g.unidades} un.`}
                   className={`grid w-full grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto_3.2rem] items-center gap-3 rounded-xl border px-3 py-2 text-left text-sm ${
-                    ativo ? "border-laranja/70 bg-laranja/10" : "border-transparent hover:bg-white/[.04]"
+                    ativo ? "border-laranja/70 bg-laranja/10" : "border-transparent hover:bg-fundo-2"
                   }`}
                 >
                   <span className={`truncate ${ativo ? "font-bold text-tinta" : "text-tinta-2"}`}>{g.nome}</span>
-                  <span className="h-2.5 overflow-hidden rounded-full bg-white/[.06]">
+                  <span className="h-2.5 overflow-hidden rounded-full bg-fundo-2">
                     <span
-                      className={`block h-full rounded-full ${ativo ? "bg-gradient-to-r from-laranja-3 to-laranja-2" : "bg-gradient-to-r from-zinc-500 to-zinc-400"}`}
+                      className={`block h-full rounded-full ${ativo ? "bg-gradient-to-r from-laranja-3 to-laranja-2" : "bg-gradient-to-r from-suave to-linha-2"}`}
                       style={{ width: `${Math.max(4, (g.valor / maior) * 100)}%` }}
                     />
                   </span>
@@ -464,10 +464,10 @@ function TabelaRecorte({ dados, aoAbrirPedido }: { dados: Painel; aoAbrirPedido:
   const fora = dados.fora;
   const restoFora = fora.total - fora.pedidos.length;
   return (
-    <section className="rounded-2xl border border-linha bg-fundo-2/90 p-4">
+    <section className="rounded-2xl border border-linha bg-cartao p-4">
       <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-mono text-[11px] font-bold tracking-[.14em] text-tinta-2 uppercase">
-          <span className="grid size-6 place-items-center rounded-full bg-laranja font-sans text-xs text-black">4</span>
+          <span className="grid size-6 place-items-center rounded-full bg-laranja font-sans text-xs text-fundo">4</span>
           Maiores pedidos · {recorte}
         </h2>
         <span className="font-mono text-[11px] text-suave">
@@ -489,7 +489,7 @@ function TabelaRecorte({ dados, aoAbrirPedido }: { dados: Painel; aoAbrirPedido:
             type="button"
             onClick={() => setVerFora((v) => !v)}
             aria-expanded={verFora}
-            className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2 py-1.5 text-left text-xs text-suave hover:bg-white/[.03]"
+            className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2 py-1.5 text-left text-xs text-suave hover:bg-fundo-2"
           >
             <span className="font-semibold text-tinta-2">Fora da conta:</span>
             {fora.por_situacao.map((g, i) => (
@@ -533,7 +533,7 @@ function TabelaPedidos({ linhas, liquida, aoAbrirPedido }: { linhas: Linha[]; li
             <tr
               key={l.order_nsu}
               onClick={() => aoAbrirPedido(l.order_nsu)}
-              className="cursor-pointer border-t border-linha hover:bg-white/[.03]"
+              className="cursor-pointer border-t border-linha hover:bg-fundo-2"
               title="Abrir o pedido"
             >
               <td className="px-2 py-2.5 font-mono text-xs text-tinta-2">{l.criado_em ? new Date(l.criado_em).toLocaleDateString("pt-BR") : "—"}</td>
@@ -567,6 +567,6 @@ export function rotuloPagamento(forma: string | null) {
 }
 
 export function Selo({ situacao }: { situacao: string }) {
-  const s = SITUACOES[situacao] ?? { rotulo: situacao, cor: "bg-white/10 text-suave" };
+  const s = SITUACOES[situacao] ?? { rotulo: situacao, cor: "bg-linha text-suave" };
   return <span className={`inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${s.cor}`}>{s.rotulo}</span>;
 }
