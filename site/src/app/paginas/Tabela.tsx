@@ -91,7 +91,7 @@ export function Tabela<T>({
   }
 
   return (
-    <section className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl border border-linha bg-fundo-2/90 p-2 sm:p-4">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl border border-linha bg-cartao p-2 sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
         {extras}
         <label className="relative min-w-0 flex-1 basis-56">
@@ -118,7 +118,7 @@ export function Tabela<T>({
       ) : (
         <div className="max-h-[70vh] overflow-auto rounded-xl border border-linha">
           <table className="w-full text-sm" style={{ minWidth: larguraMinima }}>
-            <thead className="sticky top-0 z-10 bg-fundo-2">
+            <thead className="sticky top-0 z-10 bg-cartao">
               <tr className="text-left font-mono text-[11px] tracking-[.12em] text-suave uppercase">
                 {colunas.map((c) => {
                   const ativa = ordem?.coluna === c.id;
@@ -149,7 +149,7 @@ export function Tabela<T>({
                     key={k}
                     onClick={aoClicar ? () => aoClicar(l) : undefined}
                     aria-selected={selecionada === k || undefined}
-                    className={`border-t border-linha first:border-t-0 ${aoClicar ? "cursor-pointer" : ""} ${selecionada === k ? "bg-laranja/10" : aoClicar ? "hover:bg-white/[.03]" : ""}`}
+                    className={`border-t border-linha first:border-t-0 ${aoClicar ? "cursor-pointer" : ""} ${selecionada === k ? "bg-laranja/10" : aoClicar ? "hover:bg-fundo-2" : ""}`}
                   >
                     {colunas.map((c) => (
                       <td key={c.id} className={`px-3 py-2.5 align-top ${c.direita ? "text-right" : ""} ${c.classe ?? ""}`}>

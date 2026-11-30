@@ -30,12 +30,12 @@ export function MenuAcoes({ acoes, rotulo = "Ações" }: { acoes: Acao[]; rotulo
         aria-haspopup="menu"
         aria-expanded={aberto}
         onClick={() => setAberto((a) => !a)}
-        className="grid size-9 place-items-center rounded-lg text-lg leading-none text-tinta-2 hover:bg-white/[.07] hover:text-tinta focus-visible:outline-2 focus-visible:outline-laranja"
+        className="grid size-9 place-items-center rounded-lg text-lg leading-none text-tinta-2 hover:bg-fundo-2 hover:text-tinta focus-visible:outline-2 focus-visible:outline-laranja"
       >
         ⋯
       </button>
       {aberto && (
-        <div role="menu" className="absolute right-0 z-30 mt-1 min-w-44 overflow-hidden rounded-xl border border-linha-2 bg-fundo py-1 shadow-2xl shadow-black/50">
+        <div role="menu" className="absolute right-0 z-30 mt-1 min-w-44 overflow-hidden rounded-xl border border-linha-2 bg-fundo py-1 shadow-2xl shadow-tinta/20">
           {acoes.map((a) => (
             <button
               key={a.rotulo}
@@ -47,7 +47,7 @@ export function MenuAcoes({ acoes, rotulo = "Ações" }: { acoes: Acao[]; rotulo
                 a.aoEscolher();
               }}
               className={`block w-full px-4 py-2.5 text-left text-sm disabled:opacity-40 ${
-                a.perigo ? "text-alerta hover:bg-alerta/10" : "text-tinta hover:bg-white/[.06]"
+                a.perigo ? "text-alerta hover:bg-alerta/10" : "text-tinta hover:bg-fundo-2"
               }`}
             >
               {a.rotulo}
@@ -96,7 +96,7 @@ export function Confirmar({
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-end bg-black/60 p-0 sm:place-items-center sm:p-4" onClick={() => !indo && aoCancelar()}>
+    <div className="fixed inset-0 z-50 grid place-items-end bg-tinta/40 p-0 sm:place-items-center sm:p-4" onClick={() => !indo && aoCancelar()}>
       <div
         role="alertdialog"
         aria-modal="true"

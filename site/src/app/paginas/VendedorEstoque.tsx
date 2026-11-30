@@ -44,9 +44,9 @@ type TipoLancamento = "entrada" | "ajuste" | "perda" | "devolucao" | "inventario
 
 const SITUACAO: Record<Situacao, { rotulo: string; cor: string }> = {
   ok: { rotulo: "Em estoque", cor: "bg-ok/15 text-ok" },
-  baixo: { rotulo: "Baixo", cor: "bg-amber-400/15 text-amber-300" },
-  esgotado: { rotulo: "Esgotado", cor: "bg-red-400/15 text-red-300" },
-  sem_controle: { rotulo: "Sem controle", cor: "bg-white/10 text-suave" },
+  baixo: { rotulo: "Baixo", cor: "bg-aviso/15 text-aviso" },
+  esgotado: { rotulo: "Esgotado", cor: "bg-alerta/15 text-alerta" },
+  sem_controle: { rotulo: "Sem controle", cor: "bg-linha text-suave" },
 };
 const TIPOS: { id: TipoLancamento; rotulo: string; dica: string }[] = [
   { id: "entrada", rotulo: "Entrada", dica: "Chegou mercadoria: soma ao saldo e, com o custo, atualiza o custo médio." },
@@ -140,7 +140,7 @@ export function AbaEstoque({ senha }: { senha: string }) {
           </button>
         )}
       </header>
-      {erro && <p className="rounded-xl bg-red-400/10 px-4 py-3 text-sm text-red-300">{erro}</p>}
+      {erro && <p className="rounded-xl bg-alerta/10 px-4 py-3 text-sm text-alerta">{erro}</p>}
       {aviso && <p className="rounded-xl bg-ok/10 px-4 py-3 text-sm text-ok">{aviso}</p>}
 
       {dados && (
@@ -257,7 +257,7 @@ function DetalheItem({ senha, item, aoVoltar, aoMudar }: { senha: string; item: 
 
   const tipoAtual = TIPOS.find((t) => t.id === tipo)!;
   return (
-    <section className="grid gap-5 rounded-2xl border border-linha bg-fundo-2/90 p-5">
+    <section className="grid gap-5 rounded-2xl border border-linha bg-cartao p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <button type="button" onClick={aoVoltar} className="font-mono text-xs tracking-widest text-laranja-2 hover:underline">
@@ -284,7 +284,7 @@ function DetalheItem({ senha, item, aoVoltar, aoMudar }: { senha: string; item: 
         ))}
       </dl>
 
-      {erro && <p className="rounded-xl bg-red-400/10 px-4 py-3 text-sm text-red-300">{erro}</p>}
+      {erro && <p className="rounded-xl bg-alerta/10 px-4 py-3 text-sm text-alerta">{erro}</p>}
       {ok && <p className="rounded-xl bg-ok/10 px-4 py-3 text-sm text-ok">{ok}</p>}
 
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
@@ -298,7 +298,7 @@ function DetalheItem({ senha, item, aoVoltar, aoMudar }: { senha: string; item: 
                 role="radio"
                 aria-checked={tipo === t.id}
                 onClick={() => setTipo(t.id)}
-                className={`rounded-full px-3 py-1.5 text-sm font-bold ${tipo === t.id ? "bg-laranja text-black" : "border border-linha-2 hover:border-laranja"}`}
+                className={`rounded-full px-3 py-1.5 text-sm font-bold ${tipo === t.id ? "bg-laranja text-fundo" : "border border-linha-2 hover:border-laranja"}`}
               >
                 {t.rotulo}
               </button>
@@ -369,7 +369,7 @@ function DetalheItem({ senha, item, aoVoltar, aoMudar }: { senha: string; item: 
               <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
                 <span>
                   <b>{ROTULO_MOVIMENTO[m.tipo] ?? m.tipo}</b>{" "}
-                  <span className={m.quantidade > 0 ? "text-ok" : "text-red-300"}>
+                  <span className={m.quantidade > 0 ? "text-ok" : "text-alerta"}>
                     {m.quantidade > 0 ? "+" : ""}
                     {m.quantidade}
                   </span>

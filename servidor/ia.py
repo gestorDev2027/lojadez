@@ -21,9 +21,10 @@ ESTILOS = {
     "estudio": ("Fundo branco de estúdio",
                 "Transforme numa foto de produto para loja online: fundo branco puro e uniforme, luz de estúdio suave, "
                 "uma sombra leve embaixo do produto, produto centralizado num enquadramento quadrado."),
-    "wolf": ("Fundo escuro (cara da Wolf & Co)",
-             "Transforme numa foto de produto premium masculina: fundo grafite quase preto, uma luz de recorte laranja "
-             "suave atrás do produto, reflexo discreto na superfície, produto centralizado num enquadramento quadrado."),
+    "rafah": ("Fundo claro (cara da Rafah)",
+              "Transforme numa foto de produto delicada e acolhedora: fundo creme claro com toques suaves de azul, lilás e "
+              "amarelo pastel, luz natural e macia, sombra leve embaixo do produto, produto centralizado num "
+              "enquadramento quadrado."),
     "luz": ("Melhorar luz e nitidez",
             "Melhore a luz, a nitidez e o equilíbrio das cores, sem trocar o fundo nem o enquadramento. "
             "Deixe a imagem quadrada."),
@@ -33,10 +34,12 @@ REGRAS_FOTO = ("Mantenha o produto exatamente como é: mesmo formato, cores, tam
                "nem apagar letras. Não acrescente logotipos, marcas d'água, pessoas nem outros objetos.")
 
 INSTRUCOES_TEXTO = (
-    "Você escreve os textos da loja online da Wolf & Co, uma loja brasileira de cuidado masculino (barbear, cabelo e "
-    "barba). Escreva em português do Brasil, num tom direto e confiante, sem exagero e sem emojis. Use só o que foi "
-    "informado e o que dá para ver na foto: não invente ingredientes, benefícios para a saúde, resultados, "
-    "certificações, prêmios nem números. Não prometa cura nem efeito médico. Não use letras maiúsculas para gritar."
+    "Você escreve os textos da loja online da Rafah, uma loja brasileira de acessórios sensoriais feitos à mão (como "
+    "pulseiras com texturas) para crianças com TEA. Quem lê são mães, pais e familiares. Escreva em português do Brasil, "
+    "num tom acolhedor, calmo e claro, sem exagero e sem emojis. Use só o que foi informado e o que dá para ver na foto: "
+    "não invente materiais, resultados, certificações, prêmios nem números. O produto é um apoio do dia a dia: não "
+    "prometa tratamento, cura, redução de crises ou de ansiedade, nem outro efeito médico, e não fale da condição de "
+    "quem está lendo. Não use letras maiúsculas para gritar."
 )
 ESQUEMA_TEXTO = {
     "type": "OBJECT",

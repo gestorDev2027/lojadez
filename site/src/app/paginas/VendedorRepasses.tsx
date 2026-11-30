@@ -61,10 +61,10 @@ const hoje = () => {
 };
 
 export const CORES_SITUACAO: Record<string, string> = {
-  a_liberar: "bg-sky-400/15 text-sky-300",
+  a_liberar: "bg-info/15 text-info",
   disponivel: "bg-ok/15 text-ok",
-  paga: "bg-white/10 text-tinta-2",
-  cancelada: "bg-red-400/15 text-red-300",
+  paga: "bg-linha text-tinta-2",
+  cancelada: "bg-alerta/15 text-alerta",
 };
 
 export function AbaRepasses({ senha }: { senha: string }) {
@@ -113,7 +113,7 @@ export function AbaRepasses({ senha }: { senha: string }) {
       id: "pix",
       rotulo: "Chave Pix",
       valor: (a) => a.chave_pix ?? "",
-      render: (a) => (a.chave_pix ? <span className="font-mono text-xs">{a.chave_pix}</span> : <span className="text-xs text-amber-300">sem chave</span>),
+      render: (a) => (a.chave_pix ? <span className="font-mono text-xs">{a.chave_pix}</span> : <span className="text-xs text-aviso">sem chave</span>),
     },
     {
       id: "a_liberar",
@@ -121,7 +121,7 @@ export function AbaRepasses({ senha }: { senha: string }) {
       direita: true,
       valor: (a) => a.somas.a_liberar / 100,
       render: (a) => (
-        <span className="font-mono text-sky-300">
+        <span className="font-mono text-info">
           {reais(a.somas.a_liberar)}
           {a.proxima_liberacao && <span className="block text-[10px] text-suave">libera {dataBr(a.proxima_liberacao)}</span>}
         </span>
@@ -155,7 +155,7 @@ export function AbaRepasses({ senha }: { senha: string }) {
           >
             Pagar
           </button>
-          {a.reembolsados_depois > 0 && <span className="text-[10px] text-amber-300">{a.reembolsados_depois} reembolsada(s) depois de paga</span>}
+          {a.reembolsados_depois > 0 && <span className="text-[10px] text-aviso">{a.reembolsados_depois} reembolsada(s) depois de paga</span>}
         </span>
       ),
     },
@@ -288,7 +288,7 @@ function JanelaPagar({ senha, afiliado, aoFechar }: { senha: string; afiliado: A
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={() => aoFechar()}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-tinta/40 p-4" onClick={() => aoFechar()}>
       <div role="dialog" aria-modal="true" aria-label="Pagar afiliado" className="grid max-h-[90vh] w-full max-w-lg gap-4 overflow-y-auto rounded-2xl border border-linha-2 bg-fundo p-5" onClick={(e) => e.stopPropagation()}>
         <div>
           <p className="font-mono text-[11px] font-bold tracking-[.14em] text-suave uppercase">Repasse</p>
@@ -314,7 +314,7 @@ function JanelaPagar({ senha, afiliado, aoFechar }: { senha: string; afiliado: A
               </button>
             </div>
           ) : (
-            <p className="text-sm text-amber-300">Este afiliado não tem chave Pix. Cadastre na ficha dele antes de pagar.</p>
+            <p className="text-sm text-aviso">Este afiliado não tem chave Pix. Cadastre na ficha dele antes de pagar.</p>
           )}
         </div>
         <ol className="ml-4 list-decimal space-y-1 text-sm text-tinta-2">
@@ -382,7 +382,7 @@ export function Comprovante({ senha, id, aoFechar }: { senha: string; id: number
   }, [senha, id]);
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 print:static print:block print:bg-white print:p-0" onClick={aoFechar}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-tinta/40 p-4 print:static print:block print:bg-white print:p-0" onClick={aoFechar}>
       <div
         role="dialog"
         aria-modal="true"

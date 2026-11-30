@@ -197,7 +197,7 @@ const COLUNAS_PRODUTOS: ColunaTabela<ProdutoVendedor>[] = [
     rotulo: "Situação",
     valor: (p) => (p.ativo ? "À venda" : "Fora de venda"),
     render: (p) => (
-      <span className={`inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${p.ativo ? "bg-ok/15 text-ok" : "bg-white/10 text-suave"}`}>
+      <span className={`inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${p.ativo ? "bg-ok/15 text-ok" : "bg-linha text-suave"}`}>
         {p.ativo ? "À venda" : "Fora de venda"}
       </span>
     ),
@@ -575,7 +575,7 @@ function EditorProduto({
               type="button"
               disabled={salvando}
               onClick={() => void excluir()}
-              className="ml-auto rounded-full border border-red-400/40 px-5 py-3 text-sm font-bold text-red-300 hover:bg-red-400/10"
+              className="ml-auto rounded-full border border-alerta/40 px-5 py-3 text-sm font-bold text-alerta hover:bg-alerta/10"
             >
               Excluir produto
             </button>
@@ -929,7 +929,7 @@ function Categorias({ senha }: { senha: string }) {
   }
 
   return (
-    <section className="rounded-2xl border border-linha bg-fundo-2/90 p-4">
+    <section className="rounded-2xl border border-linha bg-cartao p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm">
           <span className="font-semibold">Categorias da vitrine:</span> <span className="text-tinta-2">{categorias.join(" · ") || "—"}</span>

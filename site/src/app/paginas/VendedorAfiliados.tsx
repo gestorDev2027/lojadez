@@ -136,7 +136,7 @@ const COLUNAS_AFILIADOS: ColunaTabela<Afiliado & Numeros>[] = [
     rotulo: "Situação",
     valor: (a) => (a.ativo ? "Ativo" : "Inativo"),
     render: (a) => (
-      <span className={`inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${a.ativo ? "bg-ok/15 text-ok" : "bg-white/10 text-suave"}`}>
+      <span className={`inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${a.ativo ? "bg-ok/15 text-ok" : "bg-linha text-suave"}`}>
         {a.ativo ? "Ativo" : "Inativo"}
       </span>
     ),
@@ -333,7 +333,7 @@ function ListaAfiliados({
           </div>
 
           {dados.afiliados.length === 0 ? (
-            <section className="grid justify-items-center gap-3 rounded-2xl border border-linha bg-fundo-2/90 p-8 text-center">
+            <section className="grid justify-items-center gap-3 rounded-2xl border border-linha bg-cartao p-8 text-center">
               <p className="text-suave">Nenhum afiliado ainda.</p>
               <button type="button" onClick={aoNovo} className="btn-laranja px-5 py-2.5 text-sm">
                 Cadastrar o primeiro
@@ -385,7 +385,7 @@ function FiltroSituacao({ valor, aoMudar }: { valor: Situacao; aoMudar: (s: Situ
           type="button"
           aria-pressed={valor === id}
           onClick={() => aoMudar(id)}
-          className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${valor === id ? "bg-laranja text-black" : "text-tinta-2 hover:text-tinta"}`}
+          className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${valor === id ? "bg-laranja text-fundo" : "text-tinta-2 hover:text-tinta"}`}
         >
           {rotulo}
         </button>
@@ -517,7 +517,7 @@ function FichaAfiliado({
           </button>
           <h1 className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-bold md:text-3xl">
             {a.nome}
-            <span className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${a.ativo ? "bg-ok/15 text-ok" : "bg-white/10 text-suave"}`}>
+            <span className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${a.ativo ? "bg-ok/15 text-ok" : "bg-linha text-suave"}`}>
               {a.ativo ? "Ativo" : "Inativo"}
             </span>
           </h1>
@@ -541,7 +541,7 @@ function FichaAfiliado({
           <button
             type="button"
             onClick={() => setExcluindo(true)}
-            className="rounded-xl border border-red-500/50 px-4 py-2 text-sm font-semibold text-alerta hover:bg-red-500/10"
+            className="rounded-xl border border-alerta/50 px-4 py-2 text-sm font-semibold text-alerta hover:bg-alerta/10"
           >
             Excluir
           </button>
@@ -572,9 +572,9 @@ function FichaAfiliado({
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <section className="rounded-2xl border border-linha bg-fundo-2/90 p-4">
+        <section className="rounded-2xl border border-linha bg-cartao p-4">
           <h2 className="mb-3 flex items-center gap-2 font-mono text-[11px] font-bold tracking-[.14em] text-tinta-2 uppercase">
-            <span className="grid size-6 place-items-center rounded-full bg-laranja font-sans text-xs text-black">1</span>
+            <span className="grid size-6 place-items-center rounded-full bg-laranja font-sans text-xs text-fundo">1</span>
             Links para divulgar
           </h2>
           {a.links.length === 0 ? (
@@ -624,10 +624,10 @@ function FichaAfiliado({
         />
       </div>
 
-      <section className="rounded-2xl border border-linha bg-fundo-2/90 p-4">
+      <section className="rounded-2xl border border-linha bg-cartao p-4">
         <h2 className="mb-3 flex items-center justify-between gap-2 font-mono text-[11px] font-bold tracking-[.14em] text-tinta-2 uppercase">
           <span className="flex items-center gap-2">
-            <span className="grid size-6 place-items-center rounded-full bg-laranja font-sans text-xs text-black">3</span>
+            <span className="grid size-6 place-items-center rounded-full bg-laranja font-sans text-xs text-fundo">3</span>
             Vendas do afiliado
           </span>
           <span className="font-normal text-suave normal-case tracking-normal">{ficha.vendas_total} no período</span>
@@ -645,7 +645,7 @@ function FichaAfiliado({
 
       <LinksDeCampanha senha={senha} afiliado={a} campanhas={ficha.campanhas} aoMudar={() => setVersao((n) => n + 1)} />
 
-      <section className="grid gap-1 rounded-2xl border border-linha bg-fundo-2/90 p-4 text-sm">
+      <section className="grid gap-1 rounded-2xl border border-linha bg-cartao p-4 text-sm">
         <p className="font-mono text-[11px] font-bold tracking-[.14em] text-suave uppercase">Contato e documento</p>
         <p>
           {a.documento ? (a.documento.length === 11 ? `CPF ${formatarCpf(a.documento)}` : `CNPJ ${a.documento}`) : "Sem documento"}
@@ -722,7 +722,7 @@ function EditorAfiliado({
         </button>
         <h1 className="mt-1 text-2xl font-bold md:text-3xl">{afiliado ? `Editar ${afiliado.nome}` : "Novo afiliado"}</h1>
       </div>
-      <section className="grid gap-4 rounded-2xl border border-linha bg-fundo-2/90 p-5">
+      <section className="grid gap-4 rounded-2xl border border-linha bg-cartao p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo rotulo="Nome">
             <input className="campo" required minLength={3} maxLength={80} value={f.nome} onChange={(e) => mudar("nome", e.target.value)} />
@@ -894,9 +894,9 @@ function LinksDeCampanha({
   }
 
   return (
-    <section className="grid gap-4 rounded-2xl border border-linha bg-fundo-2/90 p-4">
+    <section className="grid gap-4 rounded-2xl border border-linha bg-cartao p-4">
       <h2 className="flex items-center gap-2 font-mono text-[11px] font-bold tracking-[.14em] text-tinta-2 uppercase">
-        <span className="grid size-6 place-items-center rounded-full bg-laranja font-sans text-xs text-black">4</span>
+        <span className="grid size-6 place-items-center rounded-full bg-laranja font-sans text-xs text-fundo">4</span>
         Links de campanha (com QR Code)
       </h2>
       <form onSubmit={criar} className="grid gap-3 rounded-xl border border-linha-2 p-3 md:grid-cols-[1.2fr_1fr_1fr_1fr_auto] md:items-end">
@@ -975,7 +975,7 @@ function LinksDeCampanha({
                 <button
                   type="button"
                   onClick={() => setApagando(c)}
-                  className="rounded-full border border-red-500/50 px-3 py-1.5 text-xs text-alerta hover:bg-red-500/10"
+                  className="rounded-full border border-alerta/50 px-3 py-1.5 text-xs text-alerta hover:bg-alerta/10"
                 >
                   Excluir
                 </button>
@@ -1023,7 +1023,7 @@ function JanelaQr({ campanha, afiliado, aoFechar }: { campanha: Campanha; afilia
       .catch(() => setImagem(""));
   }, [campanha.url]);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={aoFechar}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-tinta/40 p-4" onClick={aoFechar}>
       <div role="dialog" aria-modal="true" aria-label="QR Code" className="grid w-full max-w-sm gap-3 rounded-2xl border border-linha-2 bg-fundo p-5" onClick={(e) => e.stopPropagation()}>
         <p className="font-bold">
           {afiliado.nome} · {campanha.nome}
@@ -1059,7 +1059,7 @@ function Chave({ ligada, aoMudar, rotulo }: { ligada: boolean; aoMudar: (v: bool
       aria-checked={ligada}
       aria-label={rotulo}
       onClick={() => aoMudar(!ligada)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition ${ligada ? "bg-laranja" : "bg-white/15"}`}
+      className={`relative h-6 w-11 shrink-0 rounded-full transition ${ligada ? "bg-laranja" : "bg-linha-2"}`}
     >
       <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${ligada ? "left-[22px]" : "left-0.5"}`} />
     </button>
@@ -1118,7 +1118,7 @@ function ControleDoAfiliado({ senha, afiliado: a, aoSalvar }: { senha: string; a
   }
 
   return (
-    <section className="grid content-start gap-4 rounded-2xl border border-linha bg-fundo-2/90 p-4">
+    <section className="grid content-start gap-4 rounded-2xl border border-linha bg-cartao p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-mono text-[11px] font-bold tracking-[.14em] text-tinta-2 uppercase">Controle do afiliado</h2>
         <label className="flex items-center gap-2 text-sm font-semibold">
@@ -1192,18 +1192,18 @@ function SaldoDoAfiliado({ senha, saldo }: { senha: string; saldo: Ficha["saldo"
   const [verTodas, setVerTodas] = useState(false);
   const linhas = verTodas ? saldo.comissoes : saldo.comissoes.slice(0, 6);
   return (
-    <section className="grid content-start gap-3 rounded-2xl border border-linha bg-fundo-2/90 p-4">
+    <section className="grid content-start gap-3 rounded-2xl border border-linha bg-cartao p-4">
       <h2 className="font-mono text-[11px] font-bold tracking-[.14em] text-tinta-2 uppercase">Saldo de comissões</h2>
       <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-xl bg-sky-400/10 p-2">
-          <p className="font-mono text-[10px] text-sky-300 uppercase">A liberar</p>
-          <p className="font-mono text-lg font-bold text-sky-300">{reais(saldo.somas.a_liberar)}</p>
+        <div className="rounded-xl bg-info/10 p-2">
+          <p className="font-mono text-[10px] text-info uppercase">A liberar</p>
+          <p className="font-mono text-lg font-bold text-info">{reais(saldo.somas.a_liberar)}</p>
         </div>
         <div className="rounded-xl bg-ok/10 p-2">
           <p className="font-mono text-[10px] text-ok uppercase">Disponível</p>
           <p className="font-mono text-lg font-bold text-ok">{reais(saldo.somas.disponivel)}</p>
         </div>
-        <div className="rounded-xl bg-white/[.05] p-2">
+        <div className="rounded-xl bg-fundo-2 p-2">
           <p className="font-mono text-[10px] text-suave uppercase">Já pago</p>
           <p className="font-mono text-lg font-bold">{reais(saldo.somas.paga)}</p>
         </div>
